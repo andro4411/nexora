@@ -31,11 +31,11 @@ jobs:
         run: |
           $source = "scripts/nexora-chromium-only-build.b64"
           if (Test-Path -LiteralPath $source) {
-            $payload = [Convert]::FromBase64String([IO.File]::ReadAllText($source))
-            $patch = Join-Path $env:GITHUB_WORKSPACE ".nexora-chromium-only-build.py"
-            [IO.File]::WriteAllBytes($patch, $payload)
-            python $patch
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            python -c "import base64,zlib,pathlib; pathlib.Path('.nexora-chromium-only-build.py').write_bytes(zlib.decompress(base64.b64decode(pathlib.Path('scripts/nexora-chromium-only-build.b64').read_text())))"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $patch = Join-Path $env:GITHUB_WORKSPACE ".nexora-chromium-only-build.py"
+          python $patch
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           } else {
             Write-Host "Chromium-only source already applied."
           }
