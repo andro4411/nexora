@@ -1615,7 +1615,7 @@ function App() {
   const authGeneration = useRef(0);
   const remoteMcpInFlight = useRef<Promise<void> | null>(null);
   const remoteMcpAccountExit = useRef(false);
-remove Agent runtime readiness state  const restoreInFlight = useRef(false);
+  const restoreInFlight = useRef(false);
   const savedSessionRestoreEnabled = useRef(true);
   const desktopUpdateCheckStarted = useRef(false);
   const autoUpdateStarted = useRef(false);
