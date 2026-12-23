@@ -49,9 +49,9 @@ checks = {
         "browser profiles are not synchronized",
         "in both Local and Cloud account modes",
     ],
-    "README.zh-CN.md": [
-        "浏览器环境不会上传或同步",
-        "不提供环境同步",
+    "README.ru.md": [
+        "профили и данные браузера хранятся на компьютере",
+        "синхронизации профилей между устройствами нет",
     ],
     "docs/public/local-api.openapi.json": [
         "does not reset or delete data on other devices",
