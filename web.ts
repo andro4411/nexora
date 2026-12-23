@@ -105,7 +105,7 @@ function renderProfileCard(store: ProfileStore, id: string): Response {
   if (!p) return new Response("unknown profile", { status: 404, headers: { "content-type": "text/plain" } });
   const engine = typeof p === "object" && "engine" in p && p.engine === "firefox" ? "firefox" : "chromium";
   // Named as in the dashboard.
-  const browser = engine === "firefox" ? "AliasMode Firefox" : p.chromiumRuntime ? "AliasMode Chromium" : "CloakBrowser";
+  const browser = engine === "firefox" ? "NEXORA Firefox" : p.chromiumRuntime ? "NEXORA Chromium" : "CloakBrowser";
   const capabilities = engine === "firefox"
     ? "Native Firefox profile · Playwright, MCP, and Firefox add-ons"
     : "CDP, PDF, and Chrome extensions";
@@ -436,7 +436,7 @@ export function serveDashboard(opts: DashboardServerOptions) {
     },
   });
   void agentHub?.cleanupTemporaryProfiles();
-  log(`dashboard + API on http://${hostname}:${server.port}  (UI at /, AliasMode Local API under /api; AdsPower-compatible)`);
+  log(`dashboard + API on http://${hostname}:${server.port}  (UI at /, NEXORA Local API under /api; AdsPower-compatible)`);
   return Object.assign(server, {
     scriptBusy,
     stopScripts: () => Promise.all([scheduler ? scheduler.shutdown() : scripts?.runner.shutdown(), agent?.shutdown()]).then(() => {}),
