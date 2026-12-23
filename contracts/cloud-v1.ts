@@ -327,7 +327,7 @@ export interface PortableProfileV2 {
   session: PortableSessionV1;
 }
 
-/** Chromium on the opt-in AliasMode Chromium runtime. Older clients reject it instead of opening it on CloakBrowser. */
+/** Chromium on the opt-in NEXORA Chromium runtime. Older clients reject it instead of opening it on CloakBrowser. */
 export interface PortableProfileV3 {
   schemaVersion: 3;
   profile: PortableProfileV1["profile"] & {
@@ -366,7 +366,7 @@ export interface PortableProfileIdentity {
   mediaCatalogue?: number;
 }
 
-/** AliasMode Chromium with a stored identity. Older clients reject it instead of opening it without the identity. */
+/** NEXORA Chromium with a stored identity. Older clients reject it instead of opening it without the identity. */
 export interface PortableProfileV5 {
   schemaVersion: 5;
   profile: PortableProfileV3["profile"] & {
@@ -870,8 +870,8 @@ export interface CloudProxyOrder {
   renewalFailure: ProxyRenewalFailure | null;
   proxies: CloudPurchasedProxy[];
   /** Set on orders the user bought on nobleproxy.com with a NobleProxy account linked to this workspace. They are
-      read live from NobleProxy and are managed and renewed there: AliasMode cannot change their auto-renew.
-      Absent on orders bought in AliasMode. */
+      read live from NobleProxy and are managed and renewed there: NEXORA cannot change their auto-renew.
+      Absent on orders bought in NEXORA. */
   source?: "nobleproxy-account";
   /** The order name on NobleProxy, on account orders only. */
   label?: string | null;
