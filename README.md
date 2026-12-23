@@ -209,4 +209,4 @@ Built by the [Xreacher](https://xreacher.com/) team.
 
 ## Windows installer
 
-The `NEXORA Windows installer` GitHub Actions workflow builds the Windows NSIS installer and publishes it as the `NEXORA-Setup` workflow artifact.
+The `NEXORA Windows installer` GitHub Actions workflow prewarms Bun's Windows compiler cache, builds the Chromium-only NSIS installer, verifies the executable, and publishes it as the `NEXORA-Setup` workflow artifact.
