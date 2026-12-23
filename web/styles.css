@@ -329,22 +329,22 @@ button:disabled { cursor: default; }
 
 /* Checkboxes: one flat control in both themes. Switches keep their own rules. */
 :where(input[type="checkbox"]) { width: 15px; height: 15px; }
-input[type="checkbox"]:where(:not(.store-switch input, .support-monthly input)) {
+input[type="checkbox"]:where(:not(.store-switch input)) {
   -webkit-appearance: none; appearance: none; flex-shrink: 0;
   background: var(--surface) center / 11px 11px no-repeat;
   border: 1px solid var(--line-strong); border-radius: 4px; cursor: pointer;
   transition: background-color .13s var(--ease), border-color .13s var(--ease), box-shadow .13s var(--ease);
 }
-input[type="checkbox"]:where(:not(.store-switch input, .support-monthly input)):hover:not(:disabled) { border-color: var(--muted); }
-input[type="checkbox"]:where(:not(.store-switch input, .support-monthly input)):focus-visible { outline: none; box-shadow: var(--ring); }
-input[type="checkbox"]:where(:not(.store-switch input, .support-monthly input)):is(:checked, :indeterminate) {
+input[type="checkbox"]:where(:not(.store-switch input)):hover:not(:disabled) { border-color: var(--muted); }
+input[type="checkbox"]:where(:not(.store-switch input)):focus-visible { outline: none; box-shadow: var(--ring); }
+input[type="checkbox"]:where(:not(.store-switch input)):is(:checked, :indeterminate) {
   background-color: var(--accent-fill); border-color: var(--accent-fill);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 6.4l2.3 2.3 4.7-5'/%3E%3C/svg%3E");
 }
-input[type="checkbox"]:where(:not(.store-switch input, .support-monthly input)):indeterminate {
+input[type="checkbox"]:where(:not(.store-switch input)):indeterminate {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M3 6h6'/%3E%3C/svg%3E");
 }
-input[type="checkbox"]:where(:not(.store-switch input, .support-monthly input)):disabled { opacity: .5; cursor: default; }
+input[type="checkbox"]:where(:not(.store-switch input)):disabled { opacity: .5; cursor: default; }
 
 .select {
   padding-right: 28px; cursor: pointer;
@@ -553,7 +553,6 @@ input[type="checkbox"]:where(:not(.store-switch input, .support-monthly input)):
 }
 /* NEXORA neon hexagon mark: restrained glow keeps the symbol crisp at 20px. */
 .nexora-mark { flex: 0 0 auto; display: block; overflow: visible; }
-.nexora-mark .nexora-hex, .nexora-mark .nexora-letter { vector-effect: non-scaling-stroke; }
 .brand .nexora-mark { width: 22px; height: 22px; filter: drop-shadow(0 0 3px rgb(37 173 255 / 34%)); }
 .onboarding-brand .nexora-mark { width: 24px; height: 24px; }
 .appversion {
