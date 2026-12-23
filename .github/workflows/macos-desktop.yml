@@ -78,7 +78,7 @@ jobs:
             "$venv/bin/pip" install --quiet --require-hashes --only-binary :all: -r src-tauri/macos/dmg-requirements.txt &&
             "$venv/bin/dmgbuild" -s src-tauri/macos/dmg-settings.py \
               -D app="$BUNDLE/macos/NEXORA.app" -D background=src-tauri/macos/dmg-background.png \
-              AliasMode "$dmg"; then
+              NEXORA "$dmg"; then
             echo "dmgbuild made the styled disk image"
           else
             echo "::warning::dmgbuild failed; making a plain disk image"
