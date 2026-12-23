@@ -5,9 +5,7 @@ import { type CSSProperties, Fragment as KeyedFragment, useCallback, useEffect, 
 import { createRoot } from "react-dom/client";
 import "./styles.css";
 import "./proxies.css";
-import "./agent.css";
 import "./community.css";
-import { AgentHost } from "./agent.tsx";
 import { TelegramPrompt, useTelegramPrompt } from "./community.tsx";
 import { ProxiesPage, proxyProblemCount, proxyRequest, useProxyAutoCheck, type ProxyFilter } from "./proxies.tsx";
 import type { ProxyHealth, SavedProxyView } from "../proxy-tools-types.ts";
@@ -172,21 +170,17 @@ const REFRESH_MS = 3000;
 const PROFILE_PAGE_SIZE = 50;
 const PAGE_SIZES = [25, 50, 100, 200];
 
-const PAGE_TITLES: Record<"profiles" | "scripts" | "settings" | "extensions" | "proxies" | "trash" | "agent", string> = {
+const PAGE_TITLES: Record<"profiles" | "scripts" | "settings" | "extensions" | "proxies" | "trash", string> = {
   profiles: "Profiles",
   scripts: "Scripts",
   settings: "Settings",
   extensions: "Extensions",
   proxies: "Proxies",
   trash: "Trash",
-  agent: "Agent",
 };
 
 const SETTINGS_TABS = [
   { key: "general", label: "General" },
-  { key: "account", label: "Account" },
-  { key: "team", label: "Workspace" },
-  { key: "developer", label: "Developer" },
 ] as const;
 
 type SettingsTab = (typeof SETTINGS_TABS)[number]["key"];
@@ -1450,7 +1444,7 @@ function App() {
   // "profiles" is the roster; "settings" replaces it in the same content area
   // rather than opening a dialog — Settings outgrew a modal. New profile and
   // Edit stay dialogs: short forms, and a page felt like too much ceremony.
-  const [view, setView] = useState<"profiles" | "scripts" | "settings" | "extensions" | "proxies" | "trash" | "agent">("profiles");
+  const [view, setView] = useState<"profiles" | "scripts" | "settings" | "extensions" | "proxies" | "trash">("profiles");
   const [scriptRunOpen, setScriptRunOpen] = useState(false);
   const [scriptRunProfiles, setScriptRunProfiles] = useState<UiProfile[]>([]);
   const [showCreate, setShowCreate] = useState(false);
@@ -1621,12 +1615,11 @@ function App() {
   const authGeneration = useRef(0);
   const remoteMcpInFlight = useRef<Promise<void> | null>(null);
   const remoteMcpAccountExit = useRef(false);
-  const publishedRuntimeReadiness = useRef<string | null>(null);
-  const [runtimeReadinessAttempt, setRuntimeReadinessAttempt] = useState(0);
-  const restoreInFlight = useRef(false);
+remove Agent runtime readiness state  const restoreInFlight = useRef(false);
   const savedSessionRestoreEnabled = useRef(true);
   const desktopUpdateCheckStarted = useRef(false);
-  const isCloudMode = appMode?.mode === "cloud"; // Cloud account/services mode
+  const autoUpdateStarted = useRef(false);
+  const isCloudMode = false; // NEXORA now exposes only the local workspace.
   // Profile ownership is always local, even when the operator signs in to Cloud
   // for workspace, store or remote MCP features.
   const isCloudProfileMode = false;
@@ -1659,12 +1652,6 @@ function App() {
   }, []);
   // Offers open the shop on the Proxies page: the quantity is preselected and the shop scrolls into view.
   const [storeRequest, setStoreRequest] = useState({ quantity: 0, key: 0 });
-  // "Ask agent" on the profile list opens the agent panel with these profiles in the composer.
-  const [agentDraft, setAgentDraft] = useState<{ text: string; key: number; send?: boolean }>({ text: "", key: 0 });
-  const askAgent = (picked: UiProfile[]) => {
-    setAgentDraft((current) => ({ text: `Profiles: ${picked.map((profile) => `${profile.name} (${profile.id})`).join(", ")}\n\n`, key: current.key + 1 }));
-  };
-  const sendToAgent = (text: string, send = true) => setAgentDraft((current) => ({ text, key: current.key + 1, send }));
   const openStore = useCallback((quantity: number, src: ProxySrc) => {
     enterStore(src);
     setStoreRequest((current) => ({ quantity, key: current.key + 1 }));
@@ -2357,35 +2344,23 @@ function App() {
   }, []);
 
   useEffect(() => {
-    if (restartRequired) return;
-    const readiness = appMode?.mode === "local"
-      ? "local"
-      : appMode?.mode === "cloud" && cloudAuth !== null
-        ? cloudAuth.authenticated ? "cloud_authenticated" : "sign_in_required"
-        : null;
-    const invoke = desktopInvoke();
-    if (!readiness || !invoke || publishedRuntimeReadiness.current === readiness) return;
-    let active = true;
-    let retry: number | undefined;
-    publishedRuntimeReadiness.current = readiness;
-    void invoke("agent_runtime_ready", { readiness }).catch(() => {
-      if (!active || publishedRuntimeReadiness.current !== readiness) return;
-      publishedRuntimeReadiness.current = null;
-      retry = window.setTimeout(() => {
-        if (active) setRuntimeReadinessAttempt((attempt) => attempt + 1);
-      }, 500);
-    });
-    return () => {
-      active = false;
-      if (retry !== undefined) window.clearTimeout(retry);
-    };
-  }, [appMode?.mode, cloudAuth?.authenticated, restartRequired, runtimeReadinessAttempt]);
-
-  useEffect(() => {
     if (!appMode || restartRequired || desktopUpdateCheckStarted.current) return;
     desktopUpdateCheckStarted.current = true;
     void checkDesktopUpdate(false);
   }, [appMode?.mode, restartRequired]);
+
+  useEffect(() => {
+    if (!appMode || restartRequired) return;
+    const timer = window.setInterval(() => { void checkDesktopUpdate(false); }, 6 * 60 * 60 * 1000);
+    return () => window.clearInterval(timer);
+  }, [appMode?.mode, restartRequired]);
+
+  useEffect(() => {
+    if (desktopUpdate?.state !== "available" || desktopUpdateChecking || desktopUpdateInstalling || autoUpdateStarted.current) return;
+    autoUpdateStarted.current = true;
+    const timer = window.setTimeout(() => { void installDesktopUpdate(); }, 30_000);
+    return () => window.clearTimeout(timer);
+  }, [desktopUpdate?.state, desktopUpdate?.version, desktopUpdateChecking, desktopUpdateInstalling]);
 
   useEffect(() => {
     if (appMode?.mode !== "cloud" || restartRequired) return;
@@ -3684,9 +3659,10 @@ function App() {
     }
   };
 
-  const desktopUpdateResultSummary = desktopUpdateResult
-    ? describeDesktopUpdateResult(desktopUpdateResult, t)
-    : null;
+  const desktopUpdateResultSummary = desktopUpdateResult &&
+    (desktopUpdateResult.state !== "succeeded" || (appVersion !== "" && desktopUpdateResult.version === appVersion))
+      ? describeDesktopUpdateResult(desktopUpdateResult, t)
+      : null;
 
   if (!appMode || !workspaceReady || restartRequired) {
     return (
@@ -4091,8 +4067,6 @@ function App() {
               ))}
           </nav>
         ) : <h1>{t(PAGE_TITLES[view])}</h1>}
-        {/* The Agent page puts the open chat's title here. */}
-        {view === "agent" && <span id="agent-head-slot" className="head-slot" />}
         {view === "profiles" && loaded && (
           <span className="pagesub">
             {filtered.length === profiles.length ? t("{count} total", { count: profiles.length }) : t("{filtered} of {total}", { filtered: filtered.length, total: profiles.length })}
@@ -4282,11 +4256,7 @@ function App() {
         <TrashPage key={`trash:${appMode?.mode}:${cloudAuth?.user?.id ?? ""}:${cloudAuth?.workspace?.id ?? ""}`}
           active={view === "trash"} onChanged={load} folderTree={folders} />
       </>}
-      <AgentHost key={`agent:${appMode?.mode}:${cloudAuth?.user?.id ?? ""}:${cloudAuth?.workspace?.id ?? ""}`} active={view === "agent"}
-        cloudMode={isCloudMode} owner={cloudAuth?.workspace?.role === "owner"} wallet={storeSnapshot?.wallet ?? null} draft={agentDraft}
-        onReloadWallet={cloudStore.reload} onUseCloud={() => requestModeSwitch("cloud")} onOpenPage={() => setView("agent")} />
       {telegramPrompt.visible && <TelegramPrompt href="https://t.me/aliasmode" markPath="M23.91 3.79 20.3 20.84c-.25 1.21-.98 1.5-1.99.93l-5.49-4.05-2.65 2.55c-.3.3-.55.55-1.12.55l.4-5.63 10.24-9.25c.45-.4-.1-.62-.69-.22L6.44 13.09.2 11.14c-1.36-.42-1.38-1.36.28-2.01L22.17 1.8c1.13-.42 2.12.26 1.74 1.99Z" onJoin={telegramPrompt.join} onDismiss={telegramPrompt.dismiss} />}
-      {/* Never on the Agent page, where the credit notice lives. */}
       {view === "profiles" ? (
       <div className="workspace">
         {showImportOffer && profilesWithoutProxy > 0 && (
@@ -4349,9 +4319,6 @@ function App() {
             </button>
             {exportOpen && (
               <div className="moremenu popover below-right" role="menu">
-                <button className="pop-item" role="menuitem" onClick={() => { setExportOpen(false); askAgent(profiles.filter((profile) => selected.has(profile.id))); }}>
-                  <Icon name="agent" className="sm" />{t("Ask agent")}
-                </button>
                 {(!isCloudProfileMode || selectedEditable) && <>
                 <button
                   className="pop-item"
@@ -4740,7 +4707,7 @@ function App() {
         </footer>
       </div>
       ) : view === "scripts" ? (
-      <ScriptsPage onViewRun={() => setScriptRunOpen(true)} onAskAgent={sendToAgent} profiles={profiles} />
+      <ScriptsPage onViewRun={() => setScriptRunOpen(true)} profiles={profiles} />
       ) : view === "extensions" ? (
       <div className="workspace">
         <div className="settingspage">
@@ -4987,16 +4954,6 @@ function App() {
             </div>
           </section>
 
-          <section className="settings-card">
-            <header><Icon name={isCloudMode ? "laptop" : "cloud"} className="sm" /><h2>{t("Switch mode")}</h2></header>
-            <div className="card-body settings-mode">
-              <p>{isCloudMode ? t("Local mode keeps this installation offline from NEXORA Cloud.") : t("Cloud mode keeps profiles on this computer and enables optional Cloud services.")}</p>
-              <button className="btn" type="button" disabled={modeBusy || desktopUpdateInstalling} onClick={() => requestModeSwitch(isCloudMode ? "local" : "cloud")}>
-                <Icon name={isCloudMode ? "laptop" : "cloud"} className="sm" />
-                {t("Switch to {target}", { target: isCloudMode ? t("Local") : t("Cloud") })}
-              </button>
-            </div>
-          </section>
             </>
           )}
           {settingsTab === "team" && (
@@ -5131,7 +5088,7 @@ function App() {
         </div>
       </div>
       ) : null}
-      {/* Every page has a bottom bar: the Agent button gets a fixed slot there and never covers a page control. */}
+      {/* Workspace status bar. */}
       {(view === "proxies" || view === "scripts" || view === "extensions" || view === "trash" || view === "settings") && (
         <footer className="statusbar">
           <span className="stat"><b>{profiles.length}</b> {t("profiles")}</span>
@@ -5870,7 +5827,6 @@ function App() {
         open={scriptRunOpen}
         selectedProfiles={scriptRunProfiles}
         onClose={() => setScriptRunOpen(false)}
-        onAskAgent={sendToAgent}
       />
     </div>
     </ProxyStoreContext.Provider>
