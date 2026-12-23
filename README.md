@@ -2,13 +2,13 @@
 
 NEXORA is a free, open-source Chromium-based antidetect browser and local-first profile manager, with optional Cloud account and workspace services. Browser profiles and browser data stay on the device.
 
-Chinese version: [简体中文](README.zh-CN.md)
+Russian version: [Русский](README.ru.md)
 
 > **Status:** public beta for Windows, macOS, and Linux. Download the current version from [aliasmode.com/download](https://aliasmode.com/download/).
 
 ## Quick facts
 
-- **Is NEXORA open source?** Yes, from engine to app. This repository is the complete desktop application — dashboard, local runtime, Local API, and MCP server — under Apache-2.0. The NEXORA Firefox antidetect engine, with every fingerprint patch, is MPL-2.0 at [aliasmode/aliasmode-firefox](https://github.com/aliasmode/aliasmode-firefox). NEXORA Cloud is an optional hosted account and workspace service; browser profiles are not synchronized.
+- **Is NEXORA open source?** Yes, from engine to app. This repository is the complete desktop application — dashboard, local runtime, Local API, and MCP server — under Apache-2.0. NEXORA Cloud is an optional hosted account and workspace service; browser profiles are not synchronized.
 - **Which browser engine does it use?** NEXORA uses Chromium only. New profiles, imported profiles, and browser launches use Chromium. The app can manage a supported local Chromium runtime such as CloakBrowser; it does not install or bundle Firefox.
 - **Is NEXORA a CloakBrowser wrapper?** No. NEXORA adds fingerprint profiles, per-profile proxies, Scripts, Trash, bulk Proxy Tools, local profile storage, the NEXORA Local API (AdsPower-compatible), Playwright over CDP, and MCP servers for AI agents. Chromium is the only supported browser engine.
 - **Does data stay local?** Yes. Profile records and browser data stay on this computer in both modes. Cloud mode enables optional account, workspace, support, store and Remote MCP services without uploading profiles.
@@ -74,7 +74,7 @@ Open `http://127.0.0.1:50400` and choose Local or Cloud services mode. Profiles 
 The macOS app supports Apple Silicon and Intel Macs with macOS 13 or newer. Install it from Terminal:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/aliasmode/aliasmode/main/scripts/install-macos.sh | bash
+curl -fsSL https://raw.githubusercontent.com/andro4411/nexora/main/scripts/install-macos.sh | bash
 ```
 
 The script downloads the newest macOS build for the Mac's processor from GitHub Releases, verifies its published SHA-256 and its code signature seal, and installs `NEXORA.app` into Applications. Each release also has a `.dmg` for each processor (`_aarch64` for Apple Silicon, `_x64` for Intel). The beta is not notarized by Apple, so an app that comes from the `.dmg` needs approval in **System Settings → Privacy & Security → Open Anyway**.
@@ -92,7 +92,7 @@ bun run desktop:build:macos
 The Linux app supports x64 computers with a graphical desktop and glibc 2.35 or newer, for example Ubuntu 22.04, Debian 12 or Fedora 36 and newer. Install it from a terminal:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/aliasmode/aliasmode/main/scripts/install-linux.sh | bash
+curl -fsSL https://raw.githubusercontent.com/andro4411/nexora/main/scripts/install-linux.sh | bash
 ```
 
 The script downloads the newest Linux build from GitHub Releases, verifies its published SHA-256, installs the app into `~/.local/share/aliasmode`, and adds NEXORA to the app menu. It asks for your password once (sudo) when the computer misses WebKitGTK 4.1 or a library that the browsers need, and on Ubuntu 23.10 or newer to let the Chrome sandbox start through an AppArmor profile.
@@ -109,7 +109,7 @@ bun run desktop:build:linux
 
 Published installers support Windows 10 version 1809 or newer, Windows 11, and Windows Server 2019 or newer on x64 processors with SSE4.2. They install for the current user and remain unsigned while release signing is configured.
 
-Desktop packaging requires Windows x64, Bun, the Rust MSVC toolchain, WebView2, and Visual Studio C++ Build Tools. The approved Alias Loop icon is included at `src-tauri/icons/icon.ico`.
+Desktop packaging requires Windows x64, Bun, the Rust MSVC toolchain, WebView2, and Visual Studio C++ Build Tools. The selected NEXORA hexagon-and-N icon is used by the dashboard, application bundle, and installers.
 
 ```sh
 bun run desktop:prepare
@@ -147,10 +147,10 @@ When Cloud services are enabled, the app can also expose one specific Windows in
 Advanced users can create additional independently revocable connectors from the packaged helper:
 
 ```powershell
-$aliasmode = "$env:LOCALAPPDATA\NEXORA\aliasmode-mcp.exe"
-& $aliasmode remote-mcp create --name "Linux Claude"
-& $aliasmode remote-mcp list
-& $aliasmode remote-mcp revoke --id <connector-id>
+$nexora = "$env:LOCALAPPDATA\NEXORA\aliasmode-mcp.exe"
+& $nexora remote-mcp create --name "Linux Claude"
+& $nexora remote-mcp list
+& $nexora remote-mcp revoke --id <connector-id>
 ```
 
 The Settings access key is stored in Windows Credential Manager. Extra keys created by the helper are returned once, so store them in the remote client's secret settings. Do not put keys in scripts or logs. OAuth web connectors never need the access key. An offline device returns an error and never redirects work to another machine.
@@ -158,12 +158,12 @@ The Settings access key is stored in Windows Credential Manager. Extra keys crea
 For the same installation session, the helper also provides JSON-only commands:
 
 ```powershell
-$aliasmode = "$env:LOCALAPPDATA\NEXORA\aliasmode-mcp.exe"
-& $aliasmode profiles list --json
-& $aliasmode profiles create --name research --json
-& $aliasmode browser open --profile <profile-id> --headless --json
-& $aliasmode playwright run --profile <profile-id> --file .\task.mjs --json
-& $aliasmode browser close --profile <profile-id> --json
+$nexora = "$env:LOCALAPPDATA\NEXORA\aliasmode-mcp.exe"
+& $nexora profiles list --json
+& $nexora profiles create --name research --json
+& $nexora browser open --profile <profile-id> --headless --json
+& $nexora playwright run --profile <profile-id> --file .\task.mjs --json
+& $nexora browser close --profile <profile-id> --json
 ```
 
 The versioned bootstrap script tries winget first. It falls back to an exact GitHub Release installer and verifies its published SHA-256 manifest before installation. Unsigned beta installers can still require Windows SmartScreen or antivirus approval.
@@ -186,12 +186,6 @@ The website copies two contracts from this repository:
 ## Browser runtime
 
 NEXORA supports Chromium only. It never offers Firefox profile creation, Firefox add-ons, or a Firefox runtime installer. Browser data and profile records stay on the local device in both Local and Cloud modes.
-
-## Support NEXORA
-
-NEXORA is free and open source. Supporters pay for the servers and the engine builds: [become a supporter](https://aliasmode.com/supporters/).
-
-[![NEXORA partners](https://aliasmode.com/_am/supporters/logos.svg?tier=partner)](https://aliasmode.com/supporters/)
 
 ## Security
 
