@@ -1,6 +1,6 @@
 # NEXORA
 
-NEXORA is a free, open-source [antidetect browser](https://aliasmode.com/) and local-first profile manager, with its own open-source engine, [NEXORA Firefox](https://github.com/aliasmode/aliasmode-firefox), and optional Cloud account and workspace services.
+NEXORA is a free, open-source Chromium-based antidetect browser and local-first profile manager, with optional Cloud account and workspace services. Browser profiles and browser data stay on the device.
 
 Chinese version: [简体中文](README.zh-CN.md)
 
@@ -9,12 +9,12 @@ Chinese version: [简体中文](README.zh-CN.md)
 ## Quick facts
 
 - **Is NEXORA open source?** Yes, from engine to app. This repository is the complete desktop application — dashboard, local runtime, Local API, and MCP server — under Apache-2.0. The NEXORA Firefox antidetect engine, with every fingerprint patch, is MPL-2.0 at [aliasmode/aliasmode-firefox](https://github.com/aliasmode/aliasmode-firefox). NEXORA Cloud is an optional hosted account and workspace service; browser profiles are not synchronized.
-- **Which browser engines does it use?** The engine is chosen per profile. New profiles use [NEXORA Chromium](https://github.com/aliasmode/aliasmode-chromium) on Windows and NEXORA Firefox on macOS and Linux. NEXORA Firefox 159 is our own open-source antidetect engine with C++ fingerprint spoofing (Windows x64, macOS Apple Silicon and Intel, Linux x64). CloakBrowser, a third-party engine included at no extra cost, stays available for Chromium profiles. CloakBrowser profiles on one computer can be linked to each other.
-- **Is NEXORA a CloakBrowser wrapper?** No. NEXORA ships its own open-source engines, NEXORA Chromium and NEXORA Firefox, and supports CloakBrowser as an optional engine for Chromium profiles. NEXORA adds fingerprint profiles, per-profile proxies, Scripts, Trash, bulk Proxy Tools, local profile storage, the NEXORA Local API (AdsPower-compatible), Playwright over CDP, and MCP servers for AI agents.
+- **Which browser engine does it use?** NEXORA uses Chromium only. New profiles, imported profiles, and browser launches use Chromium. The app can manage a supported local Chromium runtime such as CloakBrowser; it does not install or bundle Firefox.
+- **Is NEXORA a CloakBrowser wrapper?** No. NEXORA adds fingerprint profiles, per-profile proxies, Scripts, Trash, bulk Proxy Tools, local profile storage, the NEXORA Local API (AdsPower-compatible), Playwright over CDP, and MCP servers for AI agents. Chromium is the only supported browser engine.
 - **Does data stay local?** Yes. Profile records and browser data stay on this computer in both modes. Cloud mode enables optional account, workspace, support, store and Remote MCP services without uploading profiles.
 - **Where do I get proxies?** Use any HTTP or SOCKS5 proxy. NobleProxy supports NEXORA and its users: NEXORA users pay 40% less for dedicated static residential proxies at [nobleproxy.com](https://nobleproxy.com/t/aliasmode?src=readme).
 - **Who makes NEXORA?** The [Xreacher](https://xreacher.com/) team builds and maintains NEXORA. Xreacher is a cold outreach tool that sends automated DM campaigns from your own X (Twitter), LinkedIn, and Telegram accounts.
-- **What does it cost?** Nothing. Every feature is free, including both browser engines, which NEXORA downloads and verifies for you. No separate purchase, subscription, or account is required.
+- **What does it cost?** Nothing. Every feature is free, including the profile manager and automation features. No separate purchase, subscription, or account is required.
 
 ## Modes
 
@@ -29,7 +29,7 @@ This repository is the complete Apache-2.0 desktop application and local runtime
 
 - React dashboard and Bun/TypeScript sidecar
 - Browser profile, group, proxy, and fingerprint management
-- Browser engine lifecycle for NEXORA Firefox and CloakBrowser: pinned download, hash verification, launch, and safe close
+- Chromium browser lifecycle: pinned download, hash verification, launch, and safe close
 - Scripts: JavaScript and Python Playwright scripts run across profiles, with a public Script Library
 - Trash for recoverable profile deletes, and bulk Proxy Tools
 - Local SQLite profile storage
@@ -79,7 +79,7 @@ curl -fsSL https://raw.githubusercontent.com/aliasmode/aliasmode/main/scripts/in
 
 The script downloads the newest macOS build for the Mac's processor from GitHub Releases, verifies its published SHA-256 and its code signature seal, and installs `NEXORA.app` into Applications. Each release also has a `.dmg` for each processor (`_aarch64` for Apple Silicon, `_x64` for Intel). The beta is not notarized by Apple, so an app that comes from the `.dmg` needs approval in **System Settings → Privacy & Security → Open Anyway**.
 
-New profiles made on macOS use NEXORA Firefox. New Chromium profiles use NEXORA Chromium 159 on Apple Silicon and on Intel. CloakBrowser stays optional for existing profiles. A CloakBrowser profile opens on macOS with the macOS build of CloakBrowser (Chrome 145), which the app downloads on first use. The app updates itself from the dashboard, with the same signed update check as the Windows app. Remote MCP hosting needs the Windows app.
+New profiles use Chromium. Firefox profiles are not supported. A CloakBrowser profile opens on macOS with the macOS build of CloakBrowser (Chrome 145), which the app downloads on first use. The app updates itself from the dashboard, with the same signed update check as the Windows app. Remote MCP hosting needs the Windows app.
 
 Packaging requires a Mac, Bun, and the Rust toolchain. It builds for the Mac's own processor:
 
@@ -97,7 +97,7 @@ curl -fsSL https://raw.githubusercontent.com/aliasmode/aliasmode/main/scripts/in
 
 The script downloads the newest Linux build from GitHub Releases, verifies its published SHA-256, installs the app into `~/.local/share/aliasmode`, and adds NEXORA to the app menu. It asks for your password once (sudo) when the computer misses WebKitGTK 4.1 or a library that the browsers need, and on Ubuntu 23.10 or newer to let the Chrome sandbox start through an AppArmor profile.
 
-New profiles use NEXORA Firefox. Chromium profiles use NEXORA Chromium 159 or CloakBrowser (Chrome 146), which the app downloads on first use. The app updates itself from the dashboard, with the same signed update check as the Windows and macOS apps.
+New profiles use Chromium. Firefox profiles are not supported. The app updates itself from the dashboard, with the same signed update check as the Windows and macOS apps.
 
 Packaging requires Linux x64, Bun, the Rust toolchain and the WebKitGTK 4.1 development package:
 
@@ -185,11 +185,7 @@ The website copies two contracts from this repository:
 
 ## Browser runtime
 
-NEXORA Firefox is NEXORA's own antidetect engine, built on top of Camoufox and published at [aliasmode/aliasmode-firefox](https://github.com/aliasmode/aliasmode-firefox) under MPL-2.0. NEXORA downloads it from that repository's releases and verifies the archive and executable SHA-256 hashes before launch. Firefox profiles take Firefox add-ons instead of Chrome extensions. Automation reaches them through Playwright (`firefox.connect` to the `ws.playwright` URL that the Local API returns) and MCP instead of CDP.
-
-New profiles use NEXORA Chromium on Windows and NEXORA Firefox on macOS and Linux. Imported profiles that name no browser get the same default. The Local API creates Chromium profiles on every computer unless a request names Firefox, because most of its clients use CDP. Chromium profiles use Chromium 159, which is NEXORA Chromium, published at [aliasmode/aliasmode-chromium](https://github.com/aliasmode/aliasmode-chromium), for Windows, Linux, and macOS (Apple Silicon and Intel). NEXORA downloads it on first use and verifies the pinned archive and executable SHA-256 hashes.
-
-CloakBrowser stays available for Chromium profiles that ask for it. CloakBrowser profiles on one computer can be linked to each other, so use NEXORA Chromium or NEXORA Firefox for separate identities. NEXORA downloads CloakBrowser from its official releases on first use and verifies the pinned archive and executable SHA-256 hashes. The runtime is included at no extra cost: no separate CloakBrowser purchase, subscription, or account is required. The CloakBrowser binary is a third-party component and is not part of this repository or the Apache-2.0 license.
+NEXORA supports Chromium only. It never offers Firefox profile creation, Firefox add-ons, or a Firefox runtime installer. Browser data and profile records stay on the local device in both Local and Cloud modes.
 
 ## Support NEXORA
 
@@ -203,7 +199,7 @@ For product help, email [support@aliasmode.com](mailto:support@aliasmode.com). R
 
 ## License
 
-NEXORA is open source under [Apache-2.0](LICENSE): this repository is the complete desktop application. The NEXORA Firefox engine is open source under MPL-2.0 in [its own repository](https://github.com/aliasmode/aliasmode-firefox). The CloakBrowser engine is a third-party component included at no extra cost under its own license, and NEXORA Cloud is an optional hosted service.
+NEXORA is open source under [Apache-2.0](LICENSE): this repository is the complete desktop application. The CloakBrowser engine is a third-party component included at no extra cost under its own license, and NEXORA Cloud is an optional hosted service.
 
 Built by the [Xreacher](https://xreacher.com/) team.
 

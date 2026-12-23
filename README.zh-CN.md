@@ -1,6 +1,6 @@
 # NEXORA
 
-NEXORA 是一款免费、开源的[指纹浏览器](https://aliasmode.com/)，也是一个本地优先的环境管理器；它拥有自研的开源引擎 [NEXORA Firefox](https://github.com/aliasmode/aliasmode-firefox)，并提供可选的 Cloud 账户与工作区服务。
+NEXORA 是一款免费、开源的 Chromium 指纹浏览器和本地优先的环境管理器，并提供可选的 Cloud 账户与工作区服务。浏览器环境和浏览器数据始终保留在本机。
 
 English version: [English](README.md)
 
@@ -9,8 +9,8 @@ English version: [English](README.md)
 ## 快速了解
 
 - **NEXORA 是开源的吗？** 是的，从引擎到应用全部开源。本仓库是完整的桌面应用——仪表板、本地运行时、Local API 和 MCP 服务器——采用 Apache-2.0 许可。NEXORA Firefox 指纹引擎包含全部指纹补丁，采用 MPL-2.0 许可，位于 [aliasmode/aliasmode-firefox](https://github.com/aliasmode/aliasmode-firefox)。NEXORA Cloud 是可选的托管账户与工作区服务；浏览器环境不会上传或同步。
-- **它使用哪些浏览器引擎？** 引擎按环境选择。新建环境在 Windows 上使用 [NEXORA Chromium](https://github.com/aliasmode/aliasmode-chromium)，在 macOS 和 Linux 上使用 NEXORA Firefox。NEXORA Firefox 159 是我们自研的开源指纹引擎，具备 C++ 指纹伪装能力（Windows x64、macOS Apple Silicon 和 Intel、Linux x64）。免费附带的第三方引擎 CloakBrowser 仍可用于 Chromium 环境。同一台电脑上的 CloakBrowser 环境可以彼此链接。
-- **NEXORA 是 CloakBrowser 的套壳吗？** 不是。NEXORA 自带开源引擎 NEXORA Chromium 和 NEXORA Firefox，同时支持将 CloakBrowser 作为 Chromium 环境的可选引擎。NEXORA 还加入了指纹环境、按环境配置的代理、脚本、回收站、批量代理工具、本地环境存储、NEXORA Local API（兼容 AdsPower）、通过 CDP 的 Playwright，以及供 AI 智能体使用的 MCP 服务器。
+- **它使用哪种浏览器引擎？** NEXORA 仅支持 Chromium。新建环境、导入环境和浏览器启动都使用 Chromium。应用可管理受支持的本地 Chromium 运行时，不会安装或打包 Firefox。
+- **NEXORA 是 CloakBrowser 的套壳吗？** 不是。NEXORA 提供指纹环境、按环境配置的代理、脚本、回收站、批量代理工具、本地环境存储、NEXORA Local API（兼容 AdsPower）、通过 CDP 的 Playwright，以及供 AI 智能体使用的 MCP 服务器。应用仅支持 Chromium。
 - **数据会留在本地吗？** 是的。两种模式下，环境记录和浏览器数据都保留在这台电脑上。Cloud 模式仅启用可选的账户、工作区、支持、商店和 Remote MCP 服务，不会上传环境。
 - **代理从哪里获取？** 可以使用任意 HTTP 或 SOCKS5 代理。NobleProxy 为 NEXORA 及其用户提供支持：NEXORA 用户在 [nobleproxy.com](https://nobleproxy.com/t/aliasmode?src=readme) 购买专用静态住宅代理可少付 40%。
 - **NEXORA 是谁开发的？** [Xreacher](https://xreacher.com/) 团队负责构建和维护 NEXORA。Xreacher 是一款面向陌生客户的外联工具，可利用你自己的 X（Twitter）、LinkedIn 和 Telegram 账户自动发送私信推广活动。
@@ -185,11 +185,7 @@ $aliasmode = "$env:LOCALAPPDATA\NEXORA\aliasmode-mcp.exe"
 
 ## 浏览器运行时
 
-NEXORA Firefox 是 NEXORA 自研的指纹引擎，基于 Camoufox 构建，以 MPL-2.0 许可发布于 [aliasmode/aliasmode-firefox](https://github.com/aliasmode/aliasmode-firefox)。NEXORA 从该仓库的 Releases 中下载它，并在启动前校验压缩包与可执行文件的 SHA-256 哈希。Firefox 环境使用 Firefox 附加组件，而非 Chrome 扩展。自动化通过 Playwright（用 `firefox.connect` 连接到 Local API 返回的 `ws.playwright` URL）和 MCP 访问它们，而非通过 CDP。
-
-新建环境在 Windows 上使用 NEXORA Chromium，在 macOS 和 Linux 上使用 NEXORA Firefox。未指定浏览器的导入环境也采用相同的默认设置。Local API 在每台电脑上创建的都是 Chromium 环境，除非请求中指定了 Firefox，因为它的大多数客户端使用 CDP。Chromium 环境使用 Chromium 155：在 Windows 上即 NEXORA Chromium，发布于 [aliasmode/aliasmode-chromium](https://github.com/aliasmode/aliasmode-chromium)；在 macOS 和 Linux 上则为测试版。NEXORA 在首次使用时下载它，并校验固定版本的压缩包与可执行文件 SHA-256 哈希。
-
-对于明确要求使用它的 Chromium 环境，CloakBrowser 仍然可用。同一台电脑上的 CloakBrowser 环境可以彼此链接，因此如需相互独立的身份，请使用 NEXORA Chromium 或 NEXORA Firefox。NEXORA 在首次使用时从其官方 Releases 下载 CloakBrowser，并校验固定版本的压缩包与可执行文件 SHA-256 哈希。该运行时免费附带：无需单独购买 CloakBrowser，也无需订阅或账户。CloakBrowser 二进制文件是第三方组件，不属于本仓库，也不适用 Apache-2.0 许可。
+NEXORA 仅支持 Chromium。应用不提供 Firefox 环境创建、Firefox 附加组件或 Firefox 运行时安装器。在 Local 和 Cloud 模式下，浏览器环境及数据始终保存在本机。
 
 ## 支持 NEXORA
 
@@ -203,6 +199,6 @@ NEXORA 免费且开源。支持者为服务器和引擎构建提供资金：[成
 
 ## 许可证
 
-NEXORA 依据 [Apache-2.0](LICENSE) 开源：本仓库是完整的桌面应用程序。NEXORA Firefox 引擎依据 MPL-2.0 在[其自己的仓库](https://github.com/aliasmode/aliasmode-firefox)中开源。CloakBrowser 引擎是免费附带的第三方组件，采用其自身的许可；NEXORA Cloud 是可选的托管服务。
+NEXORA 依据 [Apache-2.0](LICENSE) 开源：本仓库是完整的桌面应用程序。CloakBrowser 引擎是免费附带的第三方组件，采用其自身的许可；NEXORA Cloud 是可选的托管服务。
 
 由 [Xreacher](https://xreacher.com/) 团队构建。

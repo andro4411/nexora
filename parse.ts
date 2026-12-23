@@ -369,23 +369,11 @@ function parseFirefoxExport(
   if (!hasEngine && !hasConfig) return {};
 
   const engine = (rec.engine ?? "").trim().toLowerCase();
-  if (engine === "firefox") {
-    const rawConfig = rec.firefox_config?.trim();
-    if (!rawConfig) {
-      validationErrors.push("Firefox profiles require a Firefox config");
-      return { engine: "firefox" };
-    }
-    try {
-      return { engine: "firefox", firefox: normalizeProfileEngine("firefox", JSON.parse(rawConfig)).firefox! };
-    } catch (error) {
-      validationErrors.push(error instanceof Error ? error.message : String(error));
-      return { engine: "firefox" };
-    }
+  if (engine === "firefox" || hasConfig) {
+    validationErrors.push("Firefox profiles are no longer supported. Import a Chromium profile instead.");
+    return {};
   }
-  if (engine === "chromium") {
-    if (hasConfig) validationErrors.push("Chromium profiles cannot include a Firefox config");
-    return { engine: "chromium" };
-  }
+  if (engine === "chromium") return { engine: "chromium" };
   if (hasConfig) {
     validationErrors.push("Firefox config requires engine=firefox");
   } else {

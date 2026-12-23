@@ -15,13 +15,18 @@
   "bundle": {
     "active": true,
     "publisher": "NEXORA",
-    "copyright": "Copyright © 2026 Xreacher",
-    "createUpdaterArtifacts": true,
-    "targets": ["nsis"],
-    "icon": ["icons/icon.ico"],
-    "externalBin": ["binaries/aliasmode-sidecar"],
+    "copyright": "Copyright \u00a9 2026 Xreacher",
+    "createUpdaterArtifacts": false,
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/icon.ico"
+    ],
+    "externalBin": [
+      "binaries/aliasmode-sidecar"
+    ],
     "resources": {
-      "resources/firefox/": "firefox/",
       "resources/playwright/": "playwright/"
     },
     "windows": {
@@ -31,7 +36,10 @@
       },
       "nsis": {
         "compression": "zlib",
-        "languages": ["English", "SimpChinese"],
+        "languages": [
+          "English",
+          "SimpChinese"
+        ],
         "template": "windows/installer.nsi",
         "installMode": "currentUser",
         "installerIcon": "icons/icon.ico",

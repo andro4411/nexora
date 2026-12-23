@@ -1,4 +1,3 @@
-mod browser;
 mod credentials;
 mod releases;
 mod runtime_descriptor;
@@ -604,8 +603,6 @@ pub fn run() {
             credentials::set_secret_dir(&data_dir);
 
             let resource_dir = app.path().resource_dir()?;
-            let mut firefox = browser::verify_firefox_resource(&resource_dir).map_err(boxed)?;
-            firefox.executable = cli_compatible_windows_path(&firefox.executable);
             let playwright_runtime = cli_compatible_windows_path(
                 &resource_dir
                     .join("playwright")
@@ -626,13 +623,11 @@ pub fn run() {
                 "node"
             });
             let worker_script = playwright_runtime.join("worker.mjs");
-            let firefox_worker_script = playwright_runtime.join("firefox-worker.mjs");
             let playwright_worker_script = playwright_runtime.join("playwright-worker.mjs");
             let agent_root = playwright_runtime.join("agent");
             if !playwright_manifest.is_file()
                 || !node_executable.is_file()
                 || !worker_script.is_file()
-                || !firefox_worker_script.is_file()
                 || !playwright_worker_script.is_file()
                 || !agent_root.join("mcp-host.mjs").is_file()
                 || !agent_root.join("playwright-proxy.mjs").is_file()
@@ -672,7 +667,6 @@ pub fn run() {
             let (sidecar, port) = tauri::async_runtime::block_on(sidecar::launch_and_verify(
                 &handle,
                 &data_dir,
-                &firefox,
                 &playwright_runtime,
                 &nonce,
                 &agent_nonce,

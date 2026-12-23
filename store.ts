@@ -1253,7 +1253,8 @@ function optionalJson<T>(key: string, raw: unknown): Record<string, T> {
 }
 
 function rowToProfile(row: any): Profile {
-  const browser = normalizeProfileEngine(row.engine, readStoredFirefoxConfig(row.firefox_config_json));
+  const legacyFirefoxRow = row.engine === "firefox";
+  const browser = legacyFirefoxRow ? { engine: "chromium" as const } : normalizeProfileEngine(row.engine, readStoredFirefoxConfig(row.firefox_config_json));
   const stored = readStoredProxy(row.proxy_json, row.proxy_error);
   return {
     id: row.id,
@@ -1261,7 +1262,6 @@ function rowToProfile(row: any): Profile {
     ...(row.chromium_runtime ? { chromiumRuntime: normalizeChromiumRuntime(row.chromium_runtime, browser.engine) } : {}),
     ...(row.hardware_json ? { hardware: normalizeProfileHardware(JSON.parse(row.hardware_json)) } : {}),
     ...(row.identity_json ? { identity: normalizeProfileIdentity(JSON.parse(row.identity_json)) } : {}),
-    ...(browser.firefox ? { firefox: browser.firefox } : {}),
     accId: row.acc_id ?? "",
     name: row.name ?? "",
     group: row.group ?? "",
@@ -1276,7 +1276,7 @@ function rowToProfile(row: any): Profile {
     extensions: safeParse<string[]>(row.extensions_json, []),
     tags: safeParse<string[]>(row.tags_json, []),
     customNo: typeof row.custom_no === "string" ? row.custom_no : "",
-    ua: row.ua ?? "",
+    ua: legacyFirefoxRow ? "" : row.ua ?? "",
     timezone: row.timezone ?? "",
     ...(row.timezone_manual ? { timezoneManual: true } : {}),
     ...(row.locale_manual ? { localeManual: true } : {}),
@@ -1307,7 +1307,7 @@ function readStoredFirefoxConfig(raw: unknown): unknown {
 
 function storedProfileEngine(value: unknown): ProfileEngine {
   if (value == null || value === "") return "chromium";
-  if (value === "chromium" || value === "firefox") return value;
+  if (value === "chromium" || value === "firefox") return "chromium";
   throw new Error("unsupported stored profile engine");
 }
 
@@ -1357,7 +1357,7 @@ function rowToLaunch(row: any): LaunchInfo {
 
 function readStoredLaunchEngine(value: unknown): "chromium" | "firefox" | undefined {
   if (value == null || value === "") return undefined;
-  if (value === "chromium" || value === "firefox") return value;
+  if (value === "chromium" || value === "firefox") return "chromium";
   throw new Error("unsupported stored launch engine");
 }
 

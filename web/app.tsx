@@ -829,7 +829,7 @@ const FINGERPRINT_EDIT_WARNING = `These settings work together. Changing them ca
 
 Save fingerprint changes?`;
 
-const CLOAKBROWSER_NOTE = "CloakBrowser profiles on one computer can be linked to each other. Use NEXORA Chromium or NEXORA Firefox for separate identities.";
+const CLOAKBROWSER_NOTE = "CloakBrowser profiles on one computer can be linked to each other. Use NEXORA Chromium for separate identities.";
 
 /** "Client/Platform" on two lines: the parent path above, the last part below. Each line gets the full
     column width, so a long folder name never hides which client folder the profile is in. */
@@ -853,19 +853,17 @@ function ProxyText({ value }: { value: string }) {
 /** Browser marks (Simple Icons paths, 24px box) for the browser choice and the roster. */
 const ENGINE_MARKS = {
   chromium: "M12 0C8.21 0 4.831 1.757 2.632 4.501l3.953 6.848A5.454 5.454 0 0 1 12 6.545h10.691A12 12 0 0 0 12 0zM1.931 5.47A11.943 11.943 0 0 0 0 12c0 6.012 4.42 10.991 10.189 11.864l3.953-6.847a5.45 5.45 0 0 1-6.865-2.29zm13.342 2.166a5.446 5.446 0 0 1 1.45 7.09l.002.001h-.002l-5.344 9.257c.206.01.413.016.621.016 6.627 0 12-5.373 12-12 0-1.54-.29-3.011-.818-4.364zM12 16.364a4.364 4.364 0 1 1 0-8.728 4.364 4.364 0 0 1 0 8.728Z",
-  firefox: "M8.824 7.287c.008 0 .004 0 0 0zm-2.8-1.4c.006 0 .003 0 0 0zm16.754 2.161c-.505-1.215-1.53-2.528-2.333-2.943.654 1.283 1.033 2.57 1.177 3.53l.002.02c-1.314-3.278-3.544-4.6-5.366-7.477-.091-.147-.184-.292-.273-.446a3.545 3.545 0 01-.13-.24 2.118 2.118 0 01-.172-.46.03.03 0 00-.027-.03.038.038 0 00-.021 0l-.006.001a.037.037 0 00-.01.005L15.624 0c-2.585 1.515-3.657 4.168-3.932 5.856a6.197 6.197 0 00-2.305.587.297.297 0 00-.147.37c.057.162.24.24.396.17a5.622 5.622 0 012.008-.523l.067-.005a5.847 5.847 0 011.957.222l.095.03a5.816 5.816 0 01.616.228c.08.036.16.073.238.112l.107.055a5.835 5.835 0 01.368.211 5.953 5.953 0 012.034 2.104c-.62-.437-1.733-.868-2.803-.681 4.183 2.09 3.06 9.292-2.737 9.02a5.164 5.164 0 01-1.513-.292 4.42 4.42 0 01-.538-.232c-1.42-.735-2.593-2.121-2.74-3.806 0 0 .537-2 3.845-2 .357 0 1.38-.998 1.398-1.287-.005-.095-2.029-.9-2.817-1.677-.422-.416-.622-.616-.8-.767a3.47 3.47 0 00-.301-.227 5.388 5.388 0 01-.032-2.842c-1.195.544-2.124 1.403-2.8 2.163h-.006c-.46-.584-.428-2.51-.402-2.913-.006-.025-.343.176-.389.206-.406.29-.787.616-1.136.974-.397.403-.76.839-1.085 1.303a9.816 9.816 0 00-1.562 3.52c-.003.013-.11.487-.19 1.073-.013.09-.026.181-.037.272a7.8 7.8 0 00-.069.667l-.002.034-.023.387-.001.06C.386 18.795 5.593 24 12.016 24c5.752 0 10.527-4.176 11.463-9.661.02-.149.035-.298.052-.448.232-1.994-.025-4.09-.753-5.844z",
 } as const;
 
-function browserLabel(engine: "chromium" | "firefox", chromiumRuntime?: string): string {
-  if (engine === "firefox") return "NEXORA Firefox";
+function browserLabel(_engine: "chromium" | "firefox", chromiumRuntime?: string): string {
   return chromiumRuntime ? "NEXORA Chromium" : "CloakBrowser";
 }
 
 /** The profile-editor fields a preset sets. Blank settings keep the profile's value; Firefox keeps its operating system. */
-function presetEditFields(settings: FingerprintPresetSettings, engine: "chromium" | "firefox"): Record<string, unknown> {
+function presetEditFields(settings: FingerprintPresetSettings, _engine: "chromium" | "firefox"): Record<string, unknown> {
   const set: Record<string, unknown> = {};
   if (settings.screen) set.resolution = settings.screen;
-  if (settings.platformOs && engine === "chromium") set.platformOs = settings.platformOs;
+  if (settings.platformOs) set.platformOs = settings.platformOs;
   if (settings.timezone) set.timezone = settings.timezone;
   if (settings.locale) set.locale = settings.locale;
   if (settings.cores) set.cores = settings.cores;
@@ -1005,7 +1003,7 @@ function FingerprintSettings({
   hardware,
   hostOs,
 }: {
-  engine: "chromium" | "firefox";
+  engine: "chromium";
   chromiumRuntime?: string;
   screen: string;
   onScreenChange: (value: string) => void;
@@ -1094,9 +1092,7 @@ function FingerprintSettings({
         <div className="hint">{t("We recommend keeping every setting automatic. Custom values can make the browser look inconsistent, easier to detect, and can trigger account checks.")}</div>
         <div className="hint">{onTimezoneChange
           ? `${t("Leave a field blank to keep it automatic. A timezone you type stays when the proxy changes.")}${chromiumRuntime && cores ? ` ${t("NEXORA Chromium shows at most the processor count of the computer it runs on.")}` : ""}`
-          : engine === "firefox"
-            ? t("NEXORA Firefox uses its native profile. Automation connects through Playwright instead of CDP, and add-ons come from addons.mozilla.org.")
-            : t("The browser keeps the locked values coordinated. Screen and operating system are the only fingerprint settings you can override.")}</div>
+          : t("The browser keeps the locked values coordinated. Screen and operating system are the only fingerprint settings you can override.")}</div>
         {onUndo && <button type="button" className="btn ghost" disabled={disabled} onClick={onUndo}>{t("Undo fingerprint edits")}</button>}
       </div>
     </details>
@@ -1231,8 +1227,6 @@ function desktopInvoke(): DesktopInvoke | undefined {
   return (window as any).__TAURI_INTERNALS__?.invoke as DesktopInvoke | undefined;
 }
 
-// On Windows the app raises a Firefox window itself: Windows lets only the active app move another
-// app's window forward, and Firefox's own raise only restores a minimized window.
 async function bringToFront(id: string) {
   const result = await raiseProfile(id);
   if (result?.ok && typeof result.browserPid === "number") {
@@ -1291,7 +1285,7 @@ function downloadPercent(downloads: RuntimeDownload[]): number {
 
 /** The browser downloads that opening this profile waits for. */
 function profileDownloads(profile: UiProfile, downloads: RuntimeDownload[]): RuntimeDownload[] {
-  const runtime = profile.engine === "firefox" ? "firefox" : profile.chromiumRuntime ?? "cloakbrowser";
+  const runtime = profile.chromiumRuntime ?? "cloakbrowser";
   return downloads.filter((download) => download.runtime === runtime);
 }
 
@@ -1338,7 +1332,7 @@ async function storeDesktopCloudCredentials(
 }
 
 const BLANK_FORM = {
-  name: "", engine: "chromium" as "chromium" | "firefox", chromiumRuntime: "" as "" | "aliasmode", group: "", platform: "", proxyType: "http", host: "", port: "", user: "", pass: "",
+  name: "", engine: "chromium" as "chromium", chromiumRuntime: "" as "" | "aliasmode", group: "", platform: "", proxyType: "http", host: "", port: "", user: "", pass: "",
   screen: "", platformOs: "", customNo: "", username: "", password: "", email: "", emailPassword: "", twofa: "",
   timezone: "", locale: "", cores: "", blockMedia: "",
 };
@@ -1610,7 +1604,7 @@ function App() {
   // Retained as a compatibility field; profile edits now always use the local store.
   const [editLive, setEditLive] = useState(false);
   // Null until the profile detail loads, so a failed load never names a browser.
-  const [editEngine, setEditEngine] = useState<"chromium" | "firefox" | null>(null);
+  const [editEngine, setEditEngine] = useState<"chromium" | null>(null);
   const [editChromiumRuntime, setEditChromiumRuntime] = useState("");
   const [editHardware, setEditHardware] = useState<{ gpu?: string; cores?: number } | undefined>();
   const [timezoneBusy, setTimezoneBusy] = useState(false);
@@ -3249,7 +3243,7 @@ function App() {
           resolution: p.resolution, platformOs: p.platformOs ?? "", timezone: p.timezone ?? "",
           locale: p.locale ?? "", cores: p.cores ?? "", fingerprintSeed: p.fingerprintSeed ?? "",
         });
-        setEditEngine(p.engine === "firefox" ? "firefox" : "chromium");
+        setEditEngine("chromium");
         setEditChromiumRuntime(p.chromiumRuntime ?? "");
         setEditHardware(p.hardware);
         setEditExts(p.extensions ?? []);
@@ -3450,7 +3444,7 @@ function App() {
   };
   const doInstallWebStoreExtension = async () => {
     const source = extSource.trim();
-    if (!source) { setExtErr(t("Paste a Chrome Web Store or addons.mozilla.org link")); return; }
+    if (!source) { setExtErr(t("Paste a Chrome Web Store link")); return; }
     setExtInstallBusy(true);
     setExtErr(null);
     try {
@@ -3570,7 +3564,7 @@ function App() {
     const issues: string[] = [];
     let applied = 0;
     await runPool(targets, 4, async (p) => {
-      const set = presetEditFields(preset.settings, p.engine === "firefox" ? "firefox" : "chromium");
+      const set = presetEditFields(preset.settings, "chromium");
       if (!Object.keys(set).length) return;
       try {
         // Profile edits are saved directly to the local store.
@@ -4524,7 +4518,7 @@ function App() {
                     <div className="more-row">
                       <select className="select extctl-sel" aria-label={t("Extension for bulk assignment")} disabled={!selected.size} value={bulkExt} onChange={(e) => setBulkExt(e.target.value)}>
                         <option value="">{t("choose…")}</option>
-                        {bulkExtensionChoices.map((x) => <option key={x.id} value={x.id}>{x.name} · {x.engine === "firefox" ? "Firefox" : "Chrome"}</option>)}
+                        {bulkExtensionChoices.map((x) => <option key={x.id} value={x.id}>{x.name} · Chrome</option>)}
                       </select>
                       <button className="btn xs" disabled={!selected.size || !bulkExt} onClick={() => bulkAssignExt("add")}>{t("Add")}</button>
                       <button className="btn xs" disabled={!selected.size || !bulkExt} onClick={() => bulkAssignExt("remove")}>{t("Remove")}</button>
@@ -4615,7 +4609,7 @@ function App() {
                       <span className="name-cell">
                         <span className="n">{p.name}<FingerprintBadge p={p} /></span>
                         <span className="sub">
-                          <span className="engine" title={p.engine === "firefox" ? "Native Firefox profile · Playwright, MCP, and Firefox add-ons" : `${browserLabel(p.engine, p.chromiumRuntime)} · CDP, PDF, and Chrome extensions`}>
+                          <span className="engine" title={`${browserLabel("chromium", p.chromiumRuntime)} · CDP, PDF, and Chrome extensions`}>
                             <svg className="engine-mark" viewBox="0 0 24 24" role="img" aria-label={browserLabel(p.engine, p.chromiumRuntime)}><path d={ENGINE_MARKS[p.engine]} /></svg>
                             {/* Only the optional third-party runtime needs its name spelled out. */}
                             {p.engine === "chromium" && !p.chromiumRuntime && "CloakBrowser"}
@@ -4883,13 +4877,13 @@ function App() {
           <section className="settings-card">
             <header><Icon name="puzzle" className="sm" /><h2>{t("Install from a store")}</h2></header>
             <div className="card-body">
-              <p>{t("Paste a Chrome Web Store or addons.mozilla.org link, or a Chrome extension's 32-character ID.")}</p>
+              <p>{t("Paste a Chrome Web Store link, or a Chrome extension's 32-character ID.")}</p>
               <form className="fld-row" onSubmit={(event) => { event.preventDefault(); void doInstallWebStoreExtension(); }}>
                 <input
                   className="input"
                   style={{ flex: 1 }}
-                  aria-label={t("Chrome Web Store or addons.mozilla.org link")}
-                  placeholder="https://chromewebstore.google.com/detail/… or https://addons.mozilla.org/…"
+                  aria-label={t("Chrome Web Store link")}
+                  placeholder="https://chromewebstore.google.com/detail/…"
                   value={extSource}
                   onChange={(event) => setExtSource(event.target.value)}
                 />
@@ -4898,9 +4892,9 @@ function App() {
                 </button>
               </form>
               <button className="btn" type="button" disabled={extBusy || extInstallBusy} onClick={() => extFileRef.current?.click()}>
-                <Icon name="import" className="sm" />{extBusy ? t("Uploading…") : t("Upload ZIP/CRX/XPI")}
+                <Icon name="import" className="sm" />{extBusy ? t("Uploading…") : t("Upload ZIP/CRX")}
               </button>
-              <p className="formnote">{t("Store buttons inside the browser do not install for all profiles. Paste the store link above, or upload a ZIP/CRX archive or a signed XPI file. Chrome extensions load in Chromium profiles, Firefox add-ons in Firefox profiles.")}</p>
+              <p className="formnote">{t("Store buttons inside the browser do not install for all profiles. Paste the store link above, or upload a ZIP/CRX archive. Extensions load in Chromium profiles.")}</p>
               <ol className="steps">
                 <li>{t("Install the extension here. New installs stay unassigned.")}</li>
                 <li>{t("Use")} <b>{t("Edit > Extensions")}</b> {isCloudProfileMode ? t("to assign it to a profile.") : t("to assign it to a profile, or assign many at once from the roster toolbar.")}</li>
@@ -4922,7 +4916,7 @@ function App() {
                     <div key={x.id} className="extrow">
                       <Icon name="puzzle" className="sm" />
                       <span className="extname">{x.name}</span>
-                      <span className="muted">{x.engine === "firefox" ? "Firefox" : "Chrome"}</span>
+                      <span className="muted">Chrome</span>
                       <span className="spacer" />
                       <button className="btn xs danger" onClick={() => doRemoveExtension(x.id, x.name)}>{t("Remove")}</button>
                     </div>
@@ -4962,7 +4956,7 @@ function App() {
                             checked={groupDefaultExts.includes(item.id)}
                             onChange={() => toggleGroupDefaultExt(item.id)}
                           />
-                          <span>{item.name} <span className="muted">· {item.engine === "firefox" ? "Firefox" : "Chrome"}</span>{item.missing && <span className="muted">{t(" · Not installed on this device")}</span>}</span>
+                          <span>{item.name} <span className="muted">· Chrome</span>{item.missing && <span className="muted">{t(" · Not installed on this device")}</span>}</span>
                         </label>
                       ))}
                     </div>
@@ -5458,31 +5452,6 @@ function App() {
                   <PlatformPicker value={form.platform} onChange={(v) => setF("platform", v)} />
                 </label>
               </div>
-              <div className="browser-options" role="radiogroup" aria-label={t("Browser")}>
-                {([
-                  {
-                    engine: "chromium", label: "Chrome",
-                    path: ENGINE_MARKS.chromium,
-                  },
-                  {
-                    engine: "firefox", label: "Firefox",
-                    path: ENGINE_MARKS.firefox,
-                  },
-                ] as const).map(({ engine, label, path }) => {
-                  // The help text names the engine that this computer and this form create.
-                  const runtime = browserLabel(engine, appMode?.legacyRemote ? "" : appMode?.chromiumRuntime ?? form.chromiumRuntime);
-                  return (
-                  <div className="browser-option" key={engine}>
-                    <label className="browser-card">
-                      <input type="radio" name="browser-engine" value={engine} checked={form.engine === engine} onChange={() => setF("engine", engine)} />
-                      <svg className="browser-logo" viewBox="0 0 24 24" aria-hidden="true"><path d={path} /></svg>
-                      <span>{label}</span>
-                    </label>
-                    <button type="button" className="browser-info tip" data-tip={runtime} aria-label={`${label}: ${runtime}`}><Icon name="help" className="sm" /></button>
-                  </div>
-                  );
-                })}
-              </div>
               {form.engine === "chromium" && !appMode?.legacyRemote && !appMode?.chromiumRuntime && (
                 <label className="fld">
                   <span>{t("Chrome version")}</span>
@@ -5689,10 +5658,8 @@ function App() {
                   <label className="fld">
                     <span>{t("Browser")}</span>
                     <input value={editEngine ? browserLabel(editEngine, editChromiumRuntime) : ""} readOnly className="ro" />
-                    {editEngine && <small>{editEngine === "firefox"
-                      ? t("Native Firefox profile · Playwright, MCP, and Firefox add-ons.")
-                      : t("CDP, PDF, and Chrome extensions are available.")}</small>}
-                    {editEngine === "chromium" && !editChromiumRuntime && <small>{t(CLOAKBROWSER_NOTE)}</small>}
+                    {editEngine && <small>{t("CDP, PDF, and Chrome extensions are available.")}</small>}
+                    {!editChromiumRuntime && <small>{t(CLOAKBROWSER_NOTE)}</small>}
                   </label>
                   <label className="fld">
                     <span>{t("Tags")} <span className="muted">{t("(comma-separated)")}</span></span>
@@ -5711,7 +5678,6 @@ function App() {
                     <label className="fld grow">
                       <span>Proxy</span>
                       <input value={editForm.proxy ?? ""} placeholder="host:port:username:password" onPaste={(e) => {
-                        // A pasted socks5:// or http:// address also sets the type selector; the text itself pastes as usual.
                         const scheme = e.clipboardData.getData("text").trim().match(/^(socks5?|http)(:\/\/|\s)/i)?.[1]?.toLowerCase();
                         if (scheme) setEF("proxyType", scheme === "http" ? "http" : "socks5");
                       }} onChange={(e) => setEF("proxy", e.target.value)} />
@@ -5797,7 +5763,7 @@ function App() {
                         locale: editForm.locale ?? "", cores: editForm.cores ?? "", ...(editForm.blockMedia === "1" ? { blockMedia: true as const } : {}),
                       })}
                       onApply={(preset) => {
-                        const set = presetEditFields(preset.settings, editEngine);
+                        const set = presetEditFields(preset.settings, "chromium");
                         setEditForm((current) => ({
                           ...current,
                           ...Object.fromEntries(Object.entries(set).map(([key, value]) => [key, value === true ? "1" : String(value)])),
@@ -5823,7 +5789,6 @@ function App() {
                     <input type="checkbox" checked={editForm.blockMedia === "1"} disabled={editSaving} onChange={(e) => setEF("blockMedia", e.target.checked ? "1" : "")} />
                     <span>{t("Save proxy traffic: block images")}</span>
                   </label>
-                  {editForm.blockMedia === "1" && <p className="formnote">{t("Firefox profiles also stop videos from playing by themselves. Captchas and some sites may break.")}</p>}
                   {editExtensionChoices.length > 0 && (
                     <div className="fld">
                       <span>{t("Extensions")}</span>

@@ -12,7 +12,6 @@
  * Other commands:
  *   bun cli.ts setup               # install the verified source runtime
  *   bun cli.ts install-browser     # download, verify, and pin CloakBrowser
- *   bun cli.ts install-browser --engine firefox --archive <owned-build.zip>
  *   bun cli.ts import [file|dir]   # default: import the inbox
  *   bun cli.ts serve   [--port 50400] [--headless]
  *   bun cli.ts list
@@ -64,7 +63,6 @@ import {
 import { McpTunnelRuntime } from "./mcp-tunnel.ts";
 import { PendingSyncQueue, PendingSyncRuntime } from "./pending-sync.ts";
 import { encodePortableProfile } from "./portable-profile.ts";
-import { createFirefoxProfileConfig } from "./firefox-config.ts";
 import type { Profile, ProfileEngine } from "./types.ts";
 import { SupabaseAuthClient } from "./supabase-auth.ts";
 import { systemProxyFetch } from "./system-proxy.ts";
@@ -76,7 +74,6 @@ import net from "node:net";
 import { defaultOperatorName } from "./operator.ts";
 import { ensureDuckDuckGoDefault, type SearchProviderSetupResult } from "./search-provider.ts";
 import { installCloakBrowser } from "./browser-install.ts";
-import { installFirefox } from "./firefox-install.ts";
 import { applySourceRuntime, setupSourceRuntime } from "./source-runtime.ts";
 import { resolveEgressEndpoints } from "./egress.ts";
 import { ALIASMODE_VERSION } from "./version.ts";
@@ -2401,12 +2398,8 @@ export async function runCloudCrossDeviceAcceptance(
   return finalState;
 }
 
-export function cloudLauncherSmokeEngine(rest: string[]): ProfileEngine {
-  const engine = flag(rest, "engine") ?? (has(rest, "engine") ? "" : "chromium");
-  if (engine !== "chromium" && engine !== "firefox") {
-    throw new Error("Cloud launcher smoke engine must be chromium or firefox");
-  }
-  return engine;
+export function cloudLauncherSmokeEngine(_rest: string[]): ProfileEngine {
+  return "chromium";
 }
 
 async function runCloudLauncherSmoke(paths: StatePaths, rest: string[]): Promise<void> {
@@ -2415,7 +2408,7 @@ async function runCloudLauncherSmoke(paths: StatePaths, rest: string[]): Promise
     return;
   }
   const engine = cloudLauncherSmokeEngine(rest);
-  const profileId = engine === "firefox" ? "aliasmode-firefox-cloud-smoke" : "aliasmode-cloud-smoke";
+  const profileId = "aliasmode-cloud-smoke";
   const canaryWorkerTimeoutMs = has(rest, "unsafe-disable-identity-gates")
     ? UNSAFE_CANARY_TIMEOUT_MS
     : undefined;
@@ -2444,10 +2437,6 @@ async function runCloudLauncherSmoke(paths: StatePaths, rest: string[]): Promise
     1,
     smokeProxy?.profileProxy ?? null,
   );
-  if (engine === "firefox") {
-    profile.engine = engine;
-    profile.firefox = createFirefoxProfileConfig(profile.screenWidth, profile.screenHeight);
-  }
   if (flag(rest, "chromium-runtime") === "aliasmode") profile.chromiumRuntime = "aliasmode";
   let payload = encodePortableProfile(profile, JSON.stringify({
     cookies: [{
@@ -2723,32 +2712,13 @@ async function main() {
     }
     case "install-browser": {
       const engine = flag(rest, "engine") ?? (has(rest, "engine") ? "" : "chromium");
-      if (engine === "firefox") {
-        const archive = flag(rest, "archive");
-        if (!archive || archive.startsWith("--")) {
-          console.error("Usage: bun cli.ts install-browser --engine firefox --archive <owned-build.zip>");
-          process.exitCode = 1;
-          break;
-        }
-        try {
-          const installed = await installFirefox({ archive, cwd: paths.root });
-          console.log(`AliasMode Firefox installed and pinned:\n${installed.path}\nSHA-256 ${installed.sha256}`);
-          console.log("Restart AliasMode to use it.");
-        } catch (error) {
-          console.error(error instanceof Error ? error.message : "AliasMode Firefox installation failed");
-          process.exitCode = 1;
-        }
-        break;
-      }
-      if (engine !== "chromium") {
-        console.error("Browser engine must be chromium or firefox");
-        process.exitCode = 1;
-        break;
-      }
-      console.log("Installing the official CloakBrowser binary (one-time download)...");
+      if (engine !== "chromium") { console.error("NEXORA supports Chromium only"); process.exitCode = 1; break; }
+      console.log("Installing the official CloakBrowser Chromium binary (one-time download)...");
       const installed = await installCloakBrowser({ cwd: paths.root });
-      console.log(`CloakBrowser installed and pinned:\n${installed.path}\nSHA-256 ${installed.sha256}`);
-      console.log("Restart AliasMode to use it.");
+      console.log(`Chromium installed and pinned:
+${installed.path}
+SHA-256 ${installed.sha256}`);
+      console.log("Restart NEXORA to use it.");
       break;
     }
     case "import": {

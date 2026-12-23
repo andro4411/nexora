@@ -2,7 +2,6 @@ import { createHash } from "node:crypto";
 import { accessSync, constants, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { delimiter, dirname, isAbsolute, join, resolve } from "node:path";
 import { installCloakBrowser } from "./browser-install.ts";
-import { installFirefox } from "./firefox-install.ts";
 import { verifyPlaywrightRuntime } from "./playwright-runtime.ts";
 import { extractZipTo } from "./unzip.ts";
 
@@ -11,7 +10,6 @@ export interface SourceRuntime {
   version: 1;
   node: string;
   chromium: BrowserPin;
-  firefox: BrowserPin;
 }
 
 const NODE_VERSION = "22.23.2";
@@ -70,11 +68,11 @@ export function applySourceRuntime(root: string, env: NodeJS.ProcessEnv = proces
     const pin = (value: BrowserPin) => typeof value?.path === "string" && isAbsolute(value.path)
       && typeof value.sha256 === "string" && /^[a-f0-9]{64}$/.test(value.sha256);
     if (runtime?.version !== 1 || typeof runtime.node !== "string" || !isAbsolute(runtime.node)
-      || !pin(runtime.chromium) || !pin(runtime.firefox)) throw new Error("invalid source runtime");
+      || !pin(runtime.chromium)) throw new Error("invalid source runtime");
   } catch {
     throw new Error("Source runtime configuration is invalid; run bun cli.ts setup");
   }
-  for (const [prefix, pin] of [["CLOAKBROWSER", runtime.chromium], ["ALIASMODE_FIREFOX", runtime.firefox]] as const) {
+  for (const [prefix, pin] of [["CLOAKBROWSER", runtime.chromium]] as const) {
     const pathKey = `${prefix}_BINARY_PATH`;
     const hashKey = `${prefix}_BINARY_SHA256`;
     if (env[pathKey] !== undefined || env[hashKey] !== undefined) continue;
@@ -87,7 +85,6 @@ export function applySourceRuntime(root: string, env: NodeJS.ProcessEnv = proces
 interface SetupDependencies {
   installNode?: (root: string) => Promise<string>;
   installChromium?: typeof installCloakBrowser;
-  installFirefox?: typeof installFirefox;
   verify?: () => Promise<unknown>;
 }
 
@@ -104,9 +101,8 @@ export async function setupSourceRuntime(root: string, dependencies: SetupDepend
     const chromium = await (dependencies.installChromium ?? installCloakBrowser)({
       cwd: staging, cacheDir: join(staging, "browser"), writeEnv: false,
     });
-    const firefox = await (dependencies.installFirefox ?? installFirefox)({ cwd: staging, writeEnv: false });
     await (dependencies.verify ?? verifyPlaywrightRuntime)();
-    const runtime: SourceRuntime = { version: 1, node, chromium, firefox };
+    const runtime: SourceRuntime = { version: 1, node, chromium };
     const temporary = join(staging, "browser-runtime.json");
     writeFileSync(temporary, `${JSON.stringify(runtime, null, 2)}\n`, { encoding: "utf8", mode: 0o600 });
     renameSync(temporary, join(root, "browser-runtime.json"));
