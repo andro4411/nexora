@@ -428,23 +428,6 @@ const ICONS = {
 
 type IconName = keyof typeof ICONS;
 
-/**
- * Official project links, mirroring the footer on aliasmode.com. The GitHub URL
- * is this repository's own origin, so the two can never drift apart.
- */
-const PROJECT_LINKS = [
-  {
-    href: "https://github.com/aliasmode/aliasmode",
-    label: "GitHub",
-    path: "M12 .3a12 12 0 00-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.9 1.2 1.9 1.2 1.1 1.9 2.9 1.3 3.6 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 016 0C17.4 5.4 18.4 5.7 18.4 5.7c.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0012 .3z",
-  },
-  {
-    href: "https://t.me/aliasmode",
-    label: "Telegram",
-    path: "M23.91 3.79 20.3 20.84c-.25 1.21-.98 1.5-1.99.93l-5.49-4.05-2.65 2.55c-.3.3-.55.55-1.12.55l.4-5.63 10.24-9.25c.45-.4-.1-.62-.69-.22L6.44 13.09.2 11.14c-1.36-.42-1.38-1.36.28-2.01L22.17 1.8c1.13-.42 2.12.26 1.74 1.99Z",
-  },
-] as const;
-
 function Icon({ name, className }: { name: IconName; className?: string }) {
   return (
     <svg className={className ? `icon ${className}` : "icon"} viewBox="0 0 24 24" aria-hidden="true">
@@ -1467,7 +1450,6 @@ function App() {
   const [localFolders, setLocalFolders] = useState<FolderInfo[]>([]);
   const [collapsedFolders, setCollapsedFolders] = useState<Set<string>>(readCollapsedFolders);
   const [folderQuery, setFolderQuery] = useState("");
-  const [helpMenu, setHelpMenu] = useState<{ left: number; bottom: number } | null>(null);
   const [sharedOnly, setSharedOnly] = useState(false);
   const [folderMenu, setFolderMenu] = useState<string | null>(null);
   const [folderMenuPosition, setFolderMenuPosition] = useState({ left: 0, top: 0 });
@@ -2675,7 +2657,6 @@ function App() {
   const pastedRecordCount = bulkText.trim() ? countPastedRecords(bulkText) : null;
 
   const folderMenuRef = useDismiss<HTMLSpanElement>(folderMenu !== null, () => setFolderMenu(null));
-  const helpRef = useDismiss<HTMLDivElement>(helpMenu !== null, () => setHelpMenu(null));
   const rowMenuRef = useDismiss<HTMLSpanElement>(rowMenu !== null, () => setRowMenu(null));
   const colsRef = useDismiss<HTMLDivElement>(colsOpen, () => setColsOpen(false));
   const nodesRef = useDismiss<HTMLDivElement>(nodesOpen, () => setNodesOpen(false));
@@ -4001,32 +3982,9 @@ function App() {
             <Icon name="profiles" /><span className="navlabel">{t("All profiles")}</span>
             <span className="cnt">{profiles.length}</span>
           </button>
-          <button type="button" className={`navitem${view === "agent" ? " active" : ""}`} data-tip={t("Agent")} title={t("Agent")} onClick={() => setView("agent")}>
-            <Icon name="agent" /><span className="navlabel">{t("Agent")}</span>
-          </button>
           {isCloudProfileMode && sharedProfiles.length > 0 && <button type="button" className={`navitem${view === "profiles" && sharedOnly ? " active" : ""}`} title={t("Shared with me")} onClick={() => { setGroup("all"); setSharedOnly(true); setView("profiles"); }}>
             <Icon name="user" /><span className="navlabel">{t("Shared with me")}</span><span className="cnt">{sharedProfiles.length}</span>
           </button>}
-          {!appMode?.legacyRemote && <>
-            <div className="navrow">
-              <button type="button" className={`navitem${view === "proxies" ? " active" : ""}`} data-tip={t("Proxies")} title={t("Proxies")} onClick={() => { setView("proxies"); if (storeSnapshot) { if (storeSells) enterStore("proxies-tab"); void cloudStore.reload(); } }}>
-                <Icon name="activity" /><span className="navlabel">{t("Proxies")}</span>
-                {proxyProblems > 0 && <span className="cnt problems" title={t("Proxies with a problem")}>{proxyProblems.toLocaleString()}</span>}
-              </button>
-              {storeSells ? (
-                <button type="button" className="navbuy" title={t("Buy proxies")} aria-label={t("Buy proxies")} onClick={() => openStore(0, "sidebar-cart")}><CartIcon /></button>
-              ) : (
-                <a
-                  className="navbuy"
-                  href={proxyOfferUrl("sidebar-cart", language)}
-                  target="_blank"
-                  rel="noreferrer"
-                  title={t("Buy proxies at the NEXORA price")}
-                  aria-label={t("Buy proxies from NobleProxy at the NEXORA user price (opens externally)")}
-                ><CartIcon /></a>
-              )}
-            </div>
-          </>}
           <button
             type="button"
             className={`navitem${view === "scripts" ? " active" : ""}`}
@@ -4046,9 +4004,6 @@ function App() {
             <Icon name="puzzle" /><span className="navlabel">{t("Extensions")}</span>
             {extensions.length > 0 && <span className="cnt">{extensions.length}</span>}
           </button>
-          {!appMode?.servicesHidden && <button type="button" className={`navitem${view === "services" ? " active" : ""}`} data-tip={t("Services")} title={t("Services")} onClick={() => setView("services")}>
-            <Icon name="services" /><span className="navlabel">{t("Services")}</span>
-          </button>}
         </nav>
 
         <div className="sidesection">
@@ -4148,44 +4103,9 @@ function App() {
         </div>
 
         <div className="sidefoot">
-          <button type="button" className={`navitem support-nav${supporter?.tier ? ` tier-${supporter.tier}` : ""}`} data-tip={t("Support NEXORA")} title={t("Support NEXORA")}
-            onClick={() => setSupportSource("sidebar")}>
-            <HeartIcon filled={!!supporter?.tier} /><span className="navlabel">{t("Support NEXORA")}</span>
-          </button>
           {!appMode?.legacyRemote && <button type="button" className={`navitem${view === "trash" ? " active" : ""}`} data-tip={t("Trash")} title={t("Trash")} onClick={() => setView("trash")}>
             <Icon name="trash" /><span className="navlabel">{t("Trash")}</span>
           </button>}
-          <div className="helpwrap" ref={helpRef}>
-            <button
-              type="button"
-              className={`navitem${helpMenu ? " active" : ""}`}
-              data-tip={t("Help")}
-              title={t("Help")}
-              aria-haspopup="menu"
-              aria-expanded={helpMenu !== null}
-              onClick={(event) => {
-                const rect = event.currentTarget.getBoundingClientRect();
-                const rail = sidebarCollapsed || railForced;
-                setHelpMenu(helpMenu ? null : rail ? { left: rect.right + 8, bottom: Math.max(8, window.innerHeight - rect.bottom) } : { left: rect.left, bottom: window.innerHeight - rect.top + 4 });
-              }}
-            >
-              <Icon name="help" /><span className="navlabel">{t("Help")}</span>
-            </button>
-            {helpMenu && <div className="popover help-menu" role="menu" style={helpMenu} onClick={() => setHelpMenu(null)}>
-              <a className="pop-item" role="menuitem" href="https://aliasmode.com/support/" target="_blank" rel="noreferrer" title={t("Support — chat with the NEXORA team")}>
-                <Icon name="help" className="sm" />{t("Get support")}
-              </a>
-              {PROJECT_LINKS.map((link) => (
-                <a key={link.label} className="pop-item" role="menuitem" href={link.href} target="_blank" rel="noreferrer" aria-label={t("NEXORA on {name}", { name: link.label })}>
-                  <svg className="brandmark" viewBox="0 0 24 24" aria-hidden="true"><path d={link.path} /></svg>{link.label}
-                </a>
-              ))}
-              <div className="pop-sep" />
-              <a className="pop-credit" role="menuitem" href="https://xreacher.com/" target="_blank" rel="noreferrer" title="xreacher.com">
-                {t("Developed by")} <span>Xreacher</span>
-              </a>
-            </div>}
-          </div>
           <button type="button" className={`navitem${view === "settings" ? " active" : ""}`} data-tip={t("Settings")} title={t("Settings")} onClick={() => openAccountSettings()}>
             <Icon name="settings" /><span className="navlabel">{t("Settings")}</span>
           </button>
