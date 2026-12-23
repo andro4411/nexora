@@ -76,6 +76,12 @@ export async function compileSidecar(cwd: string, output: string, target = WINDO
 }
 
 export async function compileMcpLauncher(cwd: string, output: string, target = WINDOWS_MCP_HELPER_TARGET): Promise<void> {
+  // tauri_build::build validates every externalBin path while compiling the
+  // Cargo package itself. Seed the path before Cargo starts, then replace it
+  // with the actual launcher executable after the target has been built.
+  mkdirSync(dirname(output), { recursive: true });
+  writeFileSync(output, "NEXORA MCP launcher build placeholder");
+
   const child = Bun.spawn([
     "cargo",
     "build",
