@@ -4846,6 +4846,10 @@ function App() {
         <div className="settingspage">
           {settingsTab === "general" && (
             <>
+<section className="settings-card local-workspace-card">
+            <header><Icon name="folder" className="sm" /><h2>{t("Local workspace")}</h2></header>
+            <div className="card-body"><p>{t("No account · profile data stays on this computer")}</p></div>
+          </section>
 <section className="settings-card">
             <header><Icon name="sun" className="sm" /><h2>{t("Appearance")}</h2></header>
             <div className="card-body">
