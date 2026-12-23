@@ -183,7 +183,7 @@ const SETTINGS_TABS = [
   { key: "general", label: "General" },
 ] as const;
 
-type SettingsTab = (typeof SETTINGS_TABS)[number]["key"];
+type SettingsTab = "general" | "account" | "team" | "developer";
 
 /** Mirrors MAX_CUSTOM_NO_LENGTH in parse.ts — the server rejects anything longer. */
 const MAX_CUSTOM_NO = 12;
