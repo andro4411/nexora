@@ -574,9 +574,9 @@ function AgentChat({ agent, compact, cloudMode, canTopUp, onAddFunds, onUseCloud
     <span className="agent-notice-icon"><Glyph name="sparkle" /></span>
     <div className="agent-notice-body">
       <strong>{t("Get free AI credits every month")}</strong>
-      <p>{t("Sign in to AliasMode Cloud to get free monthly AI credits for the agent, or use your own model.")}</p>
+      <p>{t("Sign in to NEXORA Cloud to get free monthly AI credits for the agent, or use your own model.")}</p>
       <div className="agent-notice-actions">
-        <button type="button" className="btn primary sm" onClick={onUseCloud}>{t("Sign in to AliasMode Cloud")}</button>
+        <button type="button" className="btn primary sm" onClick={onUseCloud}>{t("Sign in to NEXORA Cloud")}</button>
         <button type="button" className="btn sm" onClick={() => setModelOpen(true)}>{t("Use my own model")}</button>
       </div>
     </div>
@@ -588,7 +588,7 @@ function AgentChat({ agent, compact, cloudMode, canTopUp, onAddFunds, onUseCloud
         {empty ? <div className="agent-empty">
           <span className="agent-empty-mark"><Glyph name="sparkle" /></span>
           <h2>{t("What should the agent do?")}</h2>
-          <p>{t("The agent opens your profiles, browses like you and reports back. It keeps working in the background while you use AliasMode.")}</p>
+          <p>{t("The agent opens your profiles, browses like you and reports back. It keeps working in the background while you use NEXORA.")}</p>
           {compact && suggestions}
           {compact && cloudCard}
         </div> : <>
@@ -721,7 +721,7 @@ function ModelMenu({ settings, open, onToggle, onSaved }: {
     const up = box.top > below;
     setPlace({ up, room: Math.max(200, (up ? box.top : below) - 24) });
   }, [open]);
-  const label = settings?.source === "own" ? settings.model || t("Your own model") : "AliasMode AI";
+  const label = settings?.source === "own" ? settings.model || t("Your own model") : "NEXORA AI";
   return <div className="agent-model" ref={ref}>
     <button type="button" className="agent-model-chip" aria-haspopup="dialog" aria-expanded={open} title={t("Model")} disabled={!settings}
       onClick={() => onToggle(!open)}>
@@ -761,7 +761,7 @@ function AgentSettingsPanel({ settings, onSaved, onClose }: {
     </label>;
   return <form className="agent-settings" onSubmit={(event) => { event.preventDefault(); void save(apiKey || undefined); }}>
     <div role="radiogroup" aria-label={t("Model")} className="agent-sources">
-      {option("aliasmode", t("AliasMode AI (recommended)"), t("Uses your free monthly credits, then your workspace balance."))}
+      {option("aliasmode", t("NEXORA AI (recommended)"), t("Uses your free monthly credits, then your workspace balance."))}
       {option("own", t("Your own model (advanced)"), t("Any OpenAI-compatible server such as Ollama, LM Studio or OpenRouter."))}
     </div>
     {source === "own" && <div className="agent-own">
