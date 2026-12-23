@@ -4821,7 +4821,7 @@ function App() {
             ref={extFileRef}
             type="file"
             multiple
-            accept=".zip,.crx,.xpi,application/zip,application/x-chrome-extension,application/x-xpinstall"
+            accept=".zip,.crx,application/zip,application/x-chrome-extension"
             style={{ display: "none" }}
             onChange={(e) => { if (e.target.files) doUploadExtensions(e.target.files); e.target.value = ""; }}
           />
