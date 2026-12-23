@@ -30,10 +30,10 @@ jobs:
       matrix:
         include:
           # arch is the file name part of the release files, as Tauri names a .dmg.
-          - { arch: aarch64, runner: macos-15, artifact: aliasmode-macos-arm64, chrome: AliasMode Chromium }
-          # New Chrome profiles on an Intel Mac use AliasMode Chromium too; CloakBrowser opens only existing ones.
+          - { arch: aarch64, runner: macos-15, artifact: nexora-macos-arm64, chrome: NEXORA Chromium }
+          # New Chrome profiles on an Intel Mac use NEXORA Chromium too; CloakBrowser opens only existing ones.
           # TODO-PIN-FINAL: this leg needs the published Intel Mac build pinned in aliasmode-chromium.ts.
-          - { arch: x64, runner: macos-15-intel, artifact: aliasmode-macos-x64, chrome: AliasMode Chromium }
+          - { arch: x64, runner: macos-15-intel, artifact: nexora-macos-x64, chrome: NEXORA Chromium }
     env:
       ARCH: ${{ matrix.arch }}
       BUNDLE: src-tauri/target/release/bundle
@@ -43,6 +43,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Generate NEXORA app and DMG artwork
+        run: |
+          python3 -m pip install --disable-pip-version-check --quiet Pillow==11.2.1
+          python3 scripts/generate-nexora-brand-assets.py
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.2.21
@@ -80,7 +87,7 @@ jobs:
             ditto "$BUNDLE/macos/NEXORA.app" "$stage/NEXORA.app"
             ln -s /Applications "$stage/Applications"
             for attempt in 1 2 3; do
-              hdiutil create -volname AliasMode -srcfolder "$stage" -fs HFS+ -format UDZO -ov "$dmg" && break
+              hdiutil create -volname NEXORA -srcfolder "$stage" -fs HFS+ -format UDZO -ov "$dmg" && break
               [[ "$attempt" == 3 ]] && exit 1
               sleep 30
             done
