@@ -1,7 +1,10 @@
 name: NEXORA Windows installer
+
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+  workflow_dispatch:
 
 permissions:
   actions: write
@@ -13,27 +16,36 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - uses: oven-sh/setup-bun@v2
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.2.21
-      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: "1.89"
           target: x86_64-pc-windows-msvc
+
       - name: Install JavaScript dependencies
         run: bun install --frozen-lockfile
-      - name: Prime Bun Windows compile target cache on the Bun cache drive
+
+      - name: Prime Bun Windows compile target cache
         shell: pwsh
         run: |
           $primeDir = Join-Path $env:USERPROFILE ".bun/nexora-compile-prime"
           New-Item -ItemType Directory -Force -Path $primeDir | Out-Null
-          $sourcePath = Join-Path $primeDir "prime.ts"
-          $outputPath = Join-Path $primeDir "prime.exe"
-          [IO.File]::WriteAllText($sourcePath, 'console.log("NEXORA Bun cache prime");', [Text.UTF8Encoding]::new($false))
+          [IO.File]::WriteAllText((Join-Path $primeDir "prime.ts"), 'console.log("NEXORA Bun cache prime");', [Text.UTF8Encoding]::new($false))
           Push-Location $primeDir
           try {
             bun build --compile --target=bun-windows-x64-baseline .\prime.ts --outfile .\prime.exe
@@ -42,64 +54,39 @@ jobs:
             Pop-Location
           }
           Remove-Item -LiteralPath $primeDir -Recurse -Force
+
       - name: Apply Chromium-only release configuration
         shell: pwsh
         run: |
           $source = "scripts/nexora-chromium-only-build.b64"
           if (Test-Path -LiteralPath $source) {
             python -c "import base64,zlib,pathlib; pathlib.Path('.nexora-chromium-only-build.py').write_bytes(zlib.decompress(base64.b64decode(pathlib.Path('scripts/nexora-chromium-only-build.b64').read_text())))"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $patch = Join-Path $env:GITHUB_WORKSPACE ".nexora-chromium-only-build.py"
-          python $patch
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if ($LASTEXITCODE -ne 0) { throw "Could not unpack Chromium-only patch" }
+            python ".nexora-chromium-only-build.py"
+            if ($LASTEXITCODE -ne 0) { throw "Chromium-only patch failed" }
           } else {
             Write-Host "Chromium-only source already applied."
           }
-      - name: Repair Tauri icons from the valid ICNS master
+
+      - name: Repair Windows application icons
         shell: pwsh
         run: |
           python -m pip install --disable-pip-version-check --quiet Pillow==11.2.1
-          if ($LASTEXITCODE -ne 0) { throw "Could not install Pillow for icon repair" }
-          $repair = @'
-from pathlib import Path
-from PIL import Image
+          if ($LASTEXITCODE -ne 0) { throw "Could not install Pillow" }
+          python scripts/repair-windows-icons.py
+          if ($LASTEXITCODE -ne 0) { throw "Could not repair Tauri icons" }
 
-root = Path("src-tauri/icons")
-master = root / "icon.icns"
-png = root / "icon.png"
-ico = root / "icon.ico"
-
-with Image.open(master) as source:
-    image = source.convert("RGBA")
-    if image.size != (1024, 1024):
-        raise SystemExit(f"Unexpected ICNS dimensions: {image.size}")
-    image.save(png, format="PNG", optimize=True)
-    image.resize((256, 256), Image.Resampling.LANCZOS).save(
-        ico,
-        format="ICO",
-        sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)],
-    )
-
-for path in (png, ico):
-    with Image.open(path) as check:
-        check.verify()
-print("Rebuilt and verified Windows ICO and PNG icons from icon.icns.")
-'@
-          $script = Join-Path $env:RUNNER_TEMP "repair-nexora-icons.py"
-          [IO.File]::WriteAllText($script, $repair, [Text.UTF8Encoding]::new($false))
-          python $script
-          if ($LASTEXITCODE -ne 0) { throw "Tauri icon repair failed" }
       - name: Build NSIS installer
         run: bun run desktop:build:nsis
-      - name: Name installer and verify it
+
+      - name: Name and verify installer
         shell: pwsh
         run: |
           $bundle = Join-Path $env:GITHUB_WORKSPACE "src-tauri/target/release/bundle/nsis"
           $installers = @(Get-ChildItem -LiteralPath $bundle -Filter "*.exe" -File)
-          if ($installers.Count -ne 1) { throw "Expected exactly one NSIS installer; found $($installers.Count)" }
-          $source = $installers[0].FullName
+          if ($installers.Count -ne 1) { throw "Expected one NSIS installer; found $($installers.Count)" }
           $destination = Join-Path $env:GITHUB_WORKSPACE "NEXORA-Setup.exe"
-          Copy-Item -LiteralPath $source -Destination $destination -Force
+          Copy-Item -LiteralPath $installers[0].FullName -Destination $destination -Force
           $item = Get-Item -LiteralPath $destination
           if ($item.Length -lt 1048576) { throw "NEXORA-Setup.exe is unexpectedly small" }
           $stream = [IO.File]::OpenRead($destination)
@@ -110,7 +97,8 @@ print("Rebuilt and verified Windows ICO and PNG icons from icon.icns.")
           } finally {
             $stream.Dispose()
           }
-          Write-Host "Created $($item.FullName), $($item.Length) bytes"
+          Write-Host "Verified $($item.FullName): $($item.Length) bytes"
+
       - name: Upload NEXORA-Setup.exe
         uses: actions/upload-artifact@v4
         with:
@@ -118,12 +106,14 @@ print("Rebuilt and verified Windows ICO and PNG icons from icon.icns.")
           path: NEXORA-Setup.exe
           if-no-files-found: error
           retention-days: 30
-      - name: Save Chromium-only source changes on main
+
+      - name: Commit Chromium-only source changes to main
         if: success()
         shell: pwsh
         run: |
-          $patch = Join-Path $env:GITHUB_WORKSPACE ".nexora-chromium-only-build.py"
-          if (Test-Path -LiteralPath $patch) { Remove-Item -LiteralPath $patch -Force }
+          if (Test-Path -LiteralPath ".nexora-chromium-only-build.py") {
+            Remove-Item -LiteralPath ".nexora-chromium-only-build.py" -Force
+          }
           if (Test-Path -LiteralPath "scripts/nexora-chromium-only-build.b64") {
             git rm "scripts/nexora-chromium-only-build.b64"
           }
@@ -136,12 +126,12 @@ print("Rebuilt and verified Windows ICO and PNG icons from icon.icns.")
             git commit -m "Make NEXORA Chromium-only and prepare Windows installer"
             if ($LASTEXITCODE -ne 0) { throw "git commit failed" }
             git fetch origin main
-            if ($LASTEXITCODE -ne 0) { throw "could not fetch the latest main branch" }
+            if ($LASTEXITCODE -ne 0) { throw "Could not fetch main" }
             git rebase origin/main
             if ($LASTEXITCODE -ne 0) {
               git rebase --abort
-              throw "could not rebase Chromium-only changes onto the latest main"
+              throw "Could not rebase source changes onto main"
             }
             git push origin HEAD:main
-            if ($LASTEXITCODE -ne 0) { throw "could not publish Chromium-only source changes to main" }
+            if ($LASTEXITCODE -ne 0) { throw "Could not push source changes to main" }
           }
