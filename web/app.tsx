@@ -4332,7 +4332,7 @@ function App() {
         balanceCents={storeSnapshot?.wallet.balanceCents ?? null} onClose={() => setSupportSource(null)}
         onReload={async () => { await Promise.all([support.reload(), cloudStore.reload()]); }}
         onUseCloud={() => { setSupportSource(null); requestModeSwitch("cloud"); }} />}
-      {telegramPrompt.visible && <TelegramPrompt href={PROJECT_LINKS[1].href} markPath={PROJECT_LINKS[1].path} onJoin={telegramPrompt.join} onDismiss={telegramPrompt.dismiss} />}
+      {telegramPrompt.visible && <TelegramPrompt href="https://t.me/aliasmode" markPath="M23.91 3.79 20.3 20.84c-.25 1.21-.98 1.5-1.99.93l-5.49-4.05-2.65 2.55c-.3.3-.55.55-1.12.55l.4-5.63 10.24-9.25c.45-.4-.1-.62-.69-.22L6.44 13.09.2 11.14c-1.36-.42-1.38-1.36.28-2.01L22.17 1.8c1.13-.42 2.12.26 1.74 1.99Z" onJoin={telegramPrompt.join} onDismiss={telegramPrompt.dismiss} />}
       {/* Never on the Agent page, where the credit notice lives. */}
       {supportPrompt.visible && !supportSource && view !== "agent" && !telegramPrompt.visible && <SupportPromptCard bonusCents={supportBonusCents(tiersOf(support.state), DEFAULT_SUPPORT_CENTS)}
         onSupport={() => { supportPrompt.hide(); setSupportSource("prompt-card"); }} onSnooze={supportPrompt.snooze} />}
