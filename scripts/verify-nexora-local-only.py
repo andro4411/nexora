@@ -54,7 +54,7 @@ checks = {
     ],
     "README.ru.md": [
         "профили и данные браузера хранятся на компьютере",
-        "синхронизации профилей между устройствами нет",
+        "синхронизации профилей нет",
     ],
     "docs/public/local-api.openapi.json": [
         "does not reset or delete data on other devices",
@@ -85,7 +85,7 @@ if "queueKey ? { queueKey }" in web_api:
 if missing:
     print("Local-only profile storage verification failed:")
     for item in missing:
-        print(f" - {item}")
+        print(f" - {item}".encode("ascii", "backslashreplace").decode("ascii"))
     sys.exit(1)
 
 print(f"Verified {len(checks)} source/document groups: profile records, browser data and sessions stay local; Cloud does not create or use a profile-sync queue.")
