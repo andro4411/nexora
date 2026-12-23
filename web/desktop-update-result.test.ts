@@ -14,30 +14,30 @@ test("parses only safe durable desktop update results", () => {
   expect(parseDesktopUpdateResult(null)).toBeNull();
   expect(parseDesktopUpdateResult({
     state: "succeeded",
-    fromVersion: "0.1.0-beta.47",
-    version: "0.1.0-beta.48",
+    fromVersion: "0.0.1",
+    version: "0.0.2",
     expectedRoot: "C:\\private\\install",
   })).toEqual({
     state: "succeeded",
-    fromVersion: "0.1.0-beta.47",
-    version: "0.1.0-beta.48",
+    fromVersion: "0.0.1",
+    version: "0.0.2",
   });
   expect(parseDesktopUpdateResult({
     state: "installedRelaunchUnconfirmed",
-    version: "0.1.0-beta.48",
+    version: "0.0.2",
   })).toEqual({
     state: "installedRelaunchUnconfirmed",
-    version: "0.1.0-beta.48",
+    version: "0.0.2",
   });
   expect(parseDesktopUpdateResult({
     state: "failedOrInterrupted",
-    fromVersion: "0.1.0-beta.47",
-    expectedVersion: "0.1.0-beta.48",
+    fromVersion: "0.0.1",
+    expectedVersion: "0.0.2",
     reason: "browserCleanup",
   })).toEqual({
     state: "failedOrInterrupted",
-    fromVersion: "0.1.0-beta.47",
-    expectedVersion: "0.1.0-beta.48",
+    fromVersion: "0.0.1",
+    expectedVersion: "0.0.2",
     reason: "browserCleanup",
   });
 });
@@ -46,16 +46,16 @@ test("rejects malformed or unknown durable update results", () => {
   for (const value of [
     undefined,
     {},
-    { state: "succeeded", version: "0.1.0-beta.48" },
+    { state: "succeeded", version: "0.0.2" },
     { state: "installedRelaunchUnconfirmed", version: "" },
     {
       state: "failedOrInterrupted",
-      fromVersion: "0.1.0-beta.47",
-      expectedVersion: "0.1.0-beta.48",
+      fromVersion: "0.0.1",
+      expectedVersion: "0.0.2",
       reason: "privateDiagnostic",
     },
   ]) {
-    expect(() => parseDesktopUpdateResult(value)).toThrow("AliasMode returned an invalid update result.");
+    expect(() => parseDesktopUpdateResult(value)).toThrow("NEXORA returned an invalid update result.");
   }
 });
 
@@ -74,21 +74,21 @@ const mockT = (key: string, values?: Record<string, string>): string => {
 test("describes confirmed, unconfirmed, and failed updates without private diagnostics", () => {
   expect(describeDesktopUpdateResult({
     state: "succeeded",
-    fromVersion: "0.1.0-beta.47",
-    version: "0.1.0-beta.48",
+    fromVersion: "0.0.1",
+    version: "0.0.2",
   }, mockT)).toEqual({
     tone: "success",
-    title: "AliasMode 0.1.0-beta.48 installed successfully.",
-    detail: "Updated from 0.1.0-beta.47 and verified the installed app after restart.",
+    title: "NEXORA 0.0.2 installed successfully.",
+    detail: "Updated from 0.0.1 and verified the installed app after restart.",
   });
   expect(describeDesktopUpdateResult({
     state: "installedRelaunchUnconfirmed",
-    version: "0.1.0-beta.48",
+    version: "0.0.2",
   }, mockT).detail).toContain("launch it from Windows Start");
   expect(describeDesktopUpdateResult({
     state: "failedOrInterrupted",
-    fromVersion: "0.1.0-beta.47",
-    expectedVersion: "0.1.0-beta.48",
+    fromVersion: "0.0.1",
+    expectedVersion: "0.0.2",
     reason: "installationUnconfirmed",
   }, mockT).detail).toContain("full offline installer without uninstalling");
 });
@@ -101,7 +101,7 @@ const tables = {
 
 test("lists every error text the native updater can return", async () => {
   const rust = (await Bun.file(new URL("../src-tauri/src/releases.rs", import.meta.url)).text()).split("#[cfg(test)]")[0]!;
-  const native = [...new Set([...rust.matchAll(/"((?:AliasMode|The update|An update)[^"{}]*\.)"/g)].map((match) => match[1]!))];
+  const native = [...new Set([...rust.matchAll(/"((?:NEXORA|The update|An update)[^"{}]*\.)"/g)].map((match) => match[1]!))];
   expect(native.toSorted()).toEqual([...NATIVE_UPDATE_ERRORS].toSorted());
 });
 
@@ -138,11 +138,11 @@ test("translates the download progress size and reconnect texts", () => {
 });
 
 test("a successful update shows once per version; warnings and failures always show", () => {
-  const success = { state: "succeeded", fromVersion: "0.1.0-beta.79", version: "0.1.0-beta.80" } as const;
+  const success = { state: "succeeded", fromVersion: "0.0.1", version: "0.0.2" } as const;
   expect(updateSuccessAlreadyShown(success, null)).toBe(false);
-  expect(updateSuccessAlreadyShown(success, "0.1.0-beta.79")).toBe(false);
-  expect(updateSuccessAlreadyShown(success, "0.1.0-beta.80")).toBe(true);
-  expect(updateSuccessAlreadyShown({ state: "installedRelaunchUnconfirmed", version: "0.1.0-beta.80" }, "0.1.0-beta.80")).toBe(false);
-  expect(updateSuccessAlreadyShown(null, "0.1.0-beta.80")).toBe(false);
+  expect(updateSuccessAlreadyShown(success, "0.0.1")).toBe(false);
+  expect(updateSuccessAlreadyShown(success, "0.0.2")).toBe(true);
+  expect(updateSuccessAlreadyShown({ state: "installedRelaunchUnconfirmed", version: "0.0.2" }, "0.0.2")).toBe(false);
+  expect(updateSuccessAlreadyShown(null, "0.0.2")).toBe(false);
 });
 
