@@ -264,28 +264,28 @@ export type BrowserLaunchFailure =
 const PROXY_TIMEZONE_WARNING = "This profile shows your computer's timezone because the proxy location lookup failed. Set a timezone in the profile settings.";
 
 const PREFLIGHT_GUIDANCE = {
-  chromium_setup: "Chrome runtime approval is missing or invalid. Run bun cli.ts setup, then restart AliasMode.",
-  firefox_setup: "Firefox runtime approval is missing or invalid. Run bun cli.ts setup, then restart AliasMode.",
+  chromium_setup: "Chrome runtime approval is missing or invalid. Run bun cli.ts setup, then restart NEXORA.",
+  firefox_setup: "Firefox runtime approval is missing or invalid. Run bun cli.ts setup, then restart NEXORA.",
   proxy_invalid: "Saved proxy settings are invalid. Edit or clear this profile's proxy.",
   proxy_https_auth: "Authenticated HTTPS proxies are unsupported. Use HTTP or SOCKS5.",
   persona_mobile: "This profile has a mobile user agent. Use a desktop browser profile.",
   persona_unsupported: "This profile's user agent has no recognized desktop platform. Check its saved browser identity.",
-  firefox_configuration: "The saved Firefox configuration is missing or incompatible with this runtime. Use a matching AliasMode runtime and profile export.",
+  firefox_configuration: "The saved Firefox configuration is missing or incompatible with this runtime. Use a matching NEXORA runtime and profile export.",
   firefox_host: "Firefox requires macOS, Linux x64, or Windows x64.",
   firefox_arguments: "Firefox profiles cannot use Chromium launch arguments.",
   firefox_fonts_download: "The fonts for this profile's operating system could not be downloaded. Check your internet connection, then open the profile again.",
   cloakbrowser_download: "CloakBrowser could not be downloaded. Check your internet connection, then open the profile again.",
-  chromium155_host: "AliasMode Chromium requires Windows x64, macOS, or Linux x64.",
-  chromium155_macos_on_windows: "AliasMode Chromium cannot open a macOS profile on Windows. Open it on a Mac, or set its operating system to Windows.",
-  chromium_sandbox: "This Linux computer blocks the Chrome sandbox. Run the AliasMode install command again. It asks for your password once to allow Chrome.",
-  chromium155_download: "AliasMode Chromium could not be downloaded. Check your internet connection, then open the profile again.",
+  chromium155_host: "NEXORA Chromium requires Windows x64, macOS, or Linux x64.",
+  chromium155_macos_on_windows: "NEXORA Chromium cannot open a macOS profile on Windows. Open it on a Mac, or set its operating system to Windows.",
+  chromium_sandbox: "This Linux computer blocks the Chrome sandbox. Run the NEXORA install command again. It asks for your password once to allow Chrome.",
+  chromium155_download: "NEXORA Chromium could not be downloaded. Check your internet connection, then open the profile again.",
   stored_identity: "The saved browser launch does not match this profile's current identity. Close the existing browser, then reopen the profile.",
   profile_missing: "This profile is not on this computer. Refresh the profile list, then open it again.",
   profile_changed: "This profile's settings changed while it was opening. Open it again.",
-  browser_unresponsive: "This profile's browser is still running but does not answer. Close the profile in AliasMode, then open it again.",
+  browser_unresponsive: "This profile's browser is still running but does not answer. Close the profile in NEXORA, then open it again.",
   firefox_unresponsive: "The Firefox browser stopped answering while the profile was opening. Open the profile again.",
-  unexpected: "AliasMode could not open this profile because of an unexpected error. The app log names it in the line \"rejected before launch\".",
-  cookie_key_unreadable: "AliasMode did not open this profile. This Windows account cannot read its saved cookies " +
+  unexpected: "NEXORA could not open this profile because of an unexpected error. The app log names it in the line \"rejected before launch\".",
+  cookie_key_unreadable: "NEXORA did not open this profile. This Windows account cannot read its saved cookies " +
     "(they were saved on another computer or Windows account, or before a Windows password reset), and opening it would delete them. " +
     "A copy is in the cookie-backups folder inside the profile's folder. Open the profile on the computer and Windows account that saved it, " +
     "or delete the Local State file in the profile's folder to open it here and log in again.",
