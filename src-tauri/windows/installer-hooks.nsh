@@ -6,7 +6,7 @@
 ; again from its encrypted local queue after the next start.
 ; An AI client keeps aliasmode-mcp.exe open in the same way. Stopping it also
 ; stops its MCP helper, an aliasmode-sidecar.exe process. Stop it first and
-; without /T: the helper may have started AliasMode, which is not its to stop.
+; without /T: the helper may have started NEXORA, which is not its to stop.
 !macro NSIS_HOOK_PREINSTALL
   Push $R0
 
