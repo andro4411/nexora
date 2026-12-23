@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="46%" r="72%">
+      <stop offset="0" stop-color="#0a1230"/>
+      <stop offset="1" stop-color="#030713"/>
+    </radialGradient>
+    <linearGradient id="neon" x1="92" y1="104" x2="422" y2="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#18f5ee"/>
+      <stop offset=".36" stop-color="#10a9ff"/>
+      <stop offset=".68" stop-color="#3658ff"/>
+      <stop offset="1" stop-color="#df35ff"/>
+    </linearGradient>
+    <linearGradient id="letter" x1="160" y1="150" x2="370" y2="365" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1ef5ec"/>
+      <stop offset=".45" stop-color="#138cff"/>
+      <stop offset=".78" stop-color="#654bff"/>
+      <stop offset="1" stop-color="#e63dff"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="152" y1="166" x2="368" y2="346" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#c9ffff" stop-opacity=".88"/>
+      <stop offset=".46" stop-color="#64baff" stop-opacity=".58"/>
+      <stop offset="1" stop-color="#ffd3ff" stop-opacity=".75"/>
+    </linearGradient>
+    <filter id="outerGlow" x="-45%" y="-45%" width="190%" height="190%">
+      <feGaussianBlur stdDeviation="16" result="blur"/>
+      <feColorMatrix in="blur" type="matrix" values="0 0 0 0 0.02 0 0 0 0 0.48 0 0 0 0 1 0 0 0 0.9 0" result="cyan"/>
+      <feMerge><feMergeNode in="cyan"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="letterGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="10" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="92" fill="url(#bg)"/>
+  <path d="M256 54 418 148Q432 156 432 173V339Q432 356 418 364L256 458 94 364Q80 356 80 339V173Q80 156 94 148Z"
+        fill="#050b1c" stroke="url(#neon)" stroke-width="17" stroke-linejoin="round" filter="url(#outerGlow)"/>
+  <path d="M256 82 395 162V350L256 430 117 350V162Z"
+        fill="none" stroke="#14244d" stroke-width="4" stroke-linejoin="round" opacity=".8"/>
+  <path d="M174 340V171L338 341V171"
+        fill="none" stroke="url(#letter)" stroke-width="48" stroke-linecap="butt" stroke-linejoin="bevel" filter="url(#letterGlow)"/>
+  <path d="M174 340V171L338 341V171"
+        fill="none" stroke="url(#edge)" stroke-width="7" stroke-linecap="butt" stroke-linejoin="bevel" opacity=".6"/>
+</svg>
