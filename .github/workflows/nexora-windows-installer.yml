@@ -1,0 +1,90 @@
+name: NEXORA Windows installer
+on:
+  push:
+    branches: [main]
+
+permissions:
+  actions: write
+  contents: write
+
+jobs:
+  windows-installer:
+    name: Build NEXORA-Setup.exe
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.2.21
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.89"
+          target: x86_64-pc-windows-msvc
+      - name: Install JavaScript dependencies
+        run: bun install --frozen-lockfile
+      - name: Apply Chromium-only release configuration
+        shell: pwsh
+        run: |
+          $source = "scripts/nexora-chromium-only-build.b64"
+          if (Test-Path -LiteralPath $source) {
+            $payload = [Convert]::FromBase64String([IO.File]::ReadAllText($source))
+            $patch = Join-Path $env:GITHUB_WORKSPACE ".nexora-chromium-only-build.py"
+            [IO.File]::WriteAllBytes($patch, $payload)
+            python $patch
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } else {
+            Write-Host "Chromium-only source already applied."
+          }
+      - name: Build NSIS installer
+        run: bun run desktop:build:nsis
+      - name: Name installer and verify it
+        shell: pwsh
+        run: |
+          $bundle = Join-Path $env:GITHUB_WORKSPACE "src-tauri/target/release/bundle/nsis"
+          $installers = @(Get-ChildItem -LiteralPath $bundle -Filter "*.exe" -File)
+          if ($installers.Count -ne 1) { throw "Expected exactly one NSIS installer; found $($installers.Count)" }
+          $source = $installers[0].FullName
+          $destination = Join-Path $env:GITHUB_WORKSPACE "NEXORA-Setup.exe"
+          Copy-Item -LiteralPath $source -Destination $destination -Force
+          $item = Get-Item -LiteralPath $destination
+          if ($item.Length -lt 1048576) { throw "NEXORA-Setup.exe is unexpectedly small" }
+          $stream = [IO.File]::OpenRead($destination)
+          try {
+            if ($stream.ReadByte() -ne 0x4D -or $stream.ReadByte() -ne 0x5A) {
+              throw "NEXORA-Setup.exe is not a Windows PE executable"
+            }
+          } finally {
+            $stream.Dispose()
+          }
+          Write-Host "Created $($item.FullName), $($item.Length) bytes"
+      - name: Upload NEXORA-Setup.exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEXORA-Setup
+          path: NEXORA-Setup.exe
+          if-no-files-found: error
+          retention-days: 30
+      - name: Save Chromium-only source changes on main
+        if: success()
+        shell: pwsh
+        run: |
+          $patch = Join-Path $env:GITHUB_WORKSPACE ".nexora-chromium-only-build.py"
+          if (Test-Path -LiteralPath $patch) { Remove-Item -LiteralPath $patch -Force }
+          if (Test-Path -LiteralPath "scripts/nexora-chromium-only-build.b64") {
+            git rm "scripts/nexora-chromium-only-build.b64"
+          }
+          git add -u
+          $changes = git status --porcelain
+          if ($LASTEXITCODE -ne 0) { throw "git status failed" }
+          if ($changes) {
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Make NEXORA Chromium-only and prepare Windows installer"
+            if ($LASTEXITCODE -ne 0) { throw "git commit failed" }
+            git push origin HEAD:main
+            if ($LASTEXITCODE -ne 0) { throw "could not publish Chromium-only source changes to main" }
+          }
