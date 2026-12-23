@@ -650,7 +650,7 @@ test("GET /ui/api/health is independent of launcher and hub state", async () => 
 
 test("GET /ui/api/health uses desktop parent metadata when supplied", async () => {
   const s = store();
-  const health = { version: "0.1.0-beta.1", root: "C:\\AliasMode", instance: "ab".repeat(32) };
+  const health = { version: "0.1.0-beta.1", root: "C:\\NEXORA", instance: "ab".repeat(32) };
   const res = await handleUiRequest(
     new Request("http://x/ui/api/health"),
     {} as any,
@@ -3264,7 +3264,7 @@ test("app mode API exposes unconfigured first launch and persists Local selectio
   expect(config).toEqual({ version: 1, mode: "unconfigured", localAnalytics: false });
   // The dashboard starts new Chrome profiles on Chromium 155 only where this computer can run it.
   expect(defaultChromiumRuntime).toBe(supportsChromium155Host(process.platform, process.arch) ? "aliasmode" : undefined);
-  // New profiles start on NEXORA Chromium on Windows and AliasMode Firefox on macOS and Linux.
+  // New profile defaults are selected by the active platform runtime.
   expect(defaultEngine).toBe(process.platform === "win32" ? "chromium" : "firefox");
   // The New profile dialog warns when a profile's operating system is not this computer's.
   expect(hostOs).toBe({ win32: "windows", darwin: "macos" }[process.platform as string] ?? "linux");
