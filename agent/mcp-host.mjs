@@ -87,14 +87,14 @@ function toolAnnotations(title, { readOnly = false, destructive = false, openWor
 const ALIAS_TOOLS = [
   {
     name: "aliasmode_profiles_list",
-    description: "List AliasMode profiles, their proxy host:port (never credentials) and current browser state. Cloud profiles include expectedVersion and permission for editing.",
-    annotations: toolAnnotations("List AliasMode profiles"),
+    description: "List NEXORA profiles, their proxy host:port (never credentials) and current browser state. Cloud profiles include expectedVersion and permission for editing.",
+    annotations: toolAnnotations("List NEXORA profiles"),
     inputSchema: EMPTY_SCHEMA,
   },
   {
     name: "aliasmode_profiles_replace_proxies",
-    description: "Dry-run or apply bulk proxy replacements to closed AliasMode Cloud profiles. Apply always preflights first.",
-    annotations: toolAnnotations("Replace AliasMode profile proxies", { destructive: true }),
+    description: "Dry-run or apply bulk proxy replacements to closed NEXORA Cloud profiles. Apply always preflights first.",
+    annotations: toolAnnotations("Replace NEXORA profile proxies", { destructive: true }),
     inputSchema: {
       type: "object",
       properties: {
@@ -115,8 +115,8 @@ const ALIAS_TOOLS = [
   },
   {
     name: "aliasmode_profile_create",
-    description: "Create a persistent AliasMode profile, or an explicit temporary profile. Without engine, Windows creates an AliasMode Chromium profile, and macOS and Linux create an AliasMode Firefox profile.",
-    annotations: toolAnnotations("Create an AliasMode profile"),
+    description: "Create a persistent NEXORA profile, or an explicit temporary profile. Without engine, Windows creates an NEXORA Chromium profile, and macOS and Linux create an NEXORA Firefox profile.",
+    annotations: toolAnnotations("Create an NEXORA profile"),
     inputSchema: {
       type: "object",
       properties: {
@@ -127,7 +127,7 @@ const ALIAS_TOOLS = [
         chromiumRuntime: {
           type: "string",
           enum: ["aliasmode", "cloakbrowser"],
-          description: "Chromium profiles only. aliasmode (AliasMode Chromium 159) is the default where this computer can run it. CloakBrowser profiles on one computer can be linked to each other.",
+          description: "Chromium profiles only. aliasmode (NEXORA Chromium 159) is the default where this computer can run it. CloakBrowser profiles on one computer can be linked to each other.",
         },
         screen: { type: "string" },
         proxy: {
@@ -154,8 +154,8 @@ const ALIAS_TOOLS = [
   },
   {
     name: "aliasmode_profile_update",
-    description: "Edit a closed AliasMode profile by ID. Cloud profiles need expectedVersion from aliasmode_profiles_list. Only supplied fields change; empty strings clear fields. Sessions and cookies are preserved. Returns confirmation, not credentials.",
-    annotations: toolAnnotations("Edit an AliasMode profile", { destructive: true }),
+    description: "Edit a closed NEXORA profile by ID. Cloud profiles need expectedVersion from aliasmode_profiles_list. Only supplied fields change; empty strings clear fields. Sessions and cookies are preserved. Returns confirmation, not credentials.",
+    annotations: toolAnnotations("Edit an NEXORA profile", { destructive: true }),
     inputSchema: {
       type: "object",
       properties: {
@@ -189,8 +189,8 @@ const ALIAS_TOOLS = [
   },
   {
     name: "aliasmode_profile_delete",
-    description: "Move a closed AliasMode profile to Trash. Only the user can empty Trash.",
-    annotations: toolAnnotations("Delete an AliasMode profile", { destructive: true }),
+    description: "Move a closed NEXORA profile to Trash. Only the user can empty Trash.",
+    annotations: toolAnnotations("Delete an NEXORA profile", { destructive: true }),
     inputSchema: {
       type: "object",
       properties: { profileId: PROFILE_ID },
@@ -200,8 +200,8 @@ const ALIAS_TOOLS = [
   },
   {
     name: "aliasmode_profile_new_identity",
-    description: "Give an AliasMode profile a new identity, like Mullvad Browser's New Identity: delete its whole browser data on this computer (cookies, logins, history, bookmarks, saved passwords, site data and add-ons installed inside the browser) and give it a new fingerprint on the same system and browser. Name, folder, proxy, login details, tags and extensions assigned in AliasMode stay. An open profile is closed and opened again. An AliasMode Cloud profile is reset on every computer: other computers finish the reset when they next open it. There is no undo.",
-    annotations: toolAnnotations("Start a new identity for an AliasMode profile", { destructive: true }),
+    description: "Give an NEXORA profile a new identity, like Mullvad Browser's New Identity: delete its whole browser data on this computer (cookies, logins, history, bookmarks, saved passwords, site data and add-ons installed inside the browser) and give it a new fingerprint on the same system and browser. Name, folder, proxy, login details, tags and extensions assigned in NEXORA stay. An open profile is closed and opened again. An NEXORA Cloud profile is reset on every computer: other computers finish the reset when they next open it. There is no undo.",
+    annotations: toolAnnotations("Start a new identity for an NEXORA profile", { destructive: true }),
     inputSchema: {
       type: "object",
       properties: { profileId: PROFILE_ID },
@@ -211,8 +211,8 @@ const ALIAS_TOOLS = [
   },
   {
     name: "aliasmode_browser_open",
-    description: "Open an AliasMode browser and select it for Playwright actions.",
-    annotations: toolAnnotations("Open an AliasMode browser", { destructive: true, openWorld: true }),
+    description: "Open an NEXORA browser and select it for Playwright actions.",
+    annotations: toolAnnotations("Open an NEXORA browser", { destructive: true, openWorld: true }),
     inputSchema: {
       type: "object",
       properties: {
@@ -230,8 +230,8 @@ const ALIAS_TOOLS = [
   },
   {
     name: "aliasmode_browser_select",
-    description: "Select an open AliasMode browser for subsequent Playwright actions.",
-    annotations: toolAnnotations("Select an AliasMode browser", { destructive: true }),
+    description: "Select an open NEXORA browser for subsequent Playwright actions.",
+    annotations: toolAnnotations("Select an NEXORA browser", { destructive: true }),
     inputSchema: {
       type: "object",
       properties: { profileId: PROFILE_ID },
@@ -242,7 +242,7 @@ const ALIAS_TOOLS = [
   {
     name: "aliasmode_browser_status",
     description: "Get the selected browser state, or the state of one profile.",
-    annotations: toolAnnotations("Get AliasMode browser status", { destructive: true }),
+    annotations: toolAnnotations("Get NEXORA browser status", { destructive: true }),
     inputSchema: {
       type: "object",
       properties: { profileId: PROFILE_ID },
@@ -251,8 +251,8 @@ const ALIAS_TOOLS = [
   },
   {
     name: "aliasmode_browser_close",
-    description: "Safely capture and close one AliasMode browser.",
-    annotations: toolAnnotations("Close an AliasMode browser", { destructive: true }),
+    description: "Safely capture and close one NEXORA browser.",
+    annotations: toolAnnotations("Close an NEXORA browser", { destructive: true }),
     inputSchema: {
       type: "object",
       properties: { profileId: PROFILE_ID },
@@ -262,13 +262,13 @@ const ALIAS_TOOLS = [
   {
     name: "aliasmode_scripts_list",
     description: "List the user's Script Library scripts (id, name, language, description; never source code). Use an id with aliasmode_scripts_run.",
-    annotations: toolAnnotations("List AliasMode library scripts", { readOnly: true }),
+    annotations: toolAnnotations("List NEXORA library scripts", { readOnly: true }),
     inputSchema: EMPTY_SCHEMA,
   },
   {
     name: "aliasmode_scripts_get",
     description: "Read one Script Library script: its metadata, revision and full source code. Use it before changing a script.",
-    annotations: toolAnnotations("Read an AliasMode library script", { readOnly: true }),
+    annotations: toolAnnotations("Read an NEXORA library script", { readOnly: true }),
     inputSchema: {
       type: "object",
       properties: { scriptId: { type: "string", minLength: 1 } },
@@ -279,7 +279,7 @@ const ALIAS_TOOLS = [
   {
     name: "aliasmode_scripts_save",
     description: "Create a script in the user's own Script Library, or update one by passing its scriptId. On update, omitted fields keep their current value; source replaces the whole file. JavaScript scripts export a default async function receiving { browser, context, page, profile, inputs, credentials, log }; Python scripts define async def run(...) with the same names. Read an existing script first to match its shape.",
-    annotations: toolAnnotations("Save an AliasMode library script"),
+    annotations: toolAnnotations("Save an NEXORA library script"),
     inputSchema: {
       type: "object",
       properties: {
@@ -295,8 +295,8 @@ const ALIAS_TOOLS = [
   },
   {
     name: "aliasmode_scripts_run",
-    description: "Run a Script Library script on one or more profiles; AliasMode opens and closes each browser. Only one run can be active at a time, and a second request fails while one is running. Returns the run immediately: follow it with aliasmode_scripts_status and aliasmode_scripts_log.",
-    annotations: toolAnnotations("Run an AliasMode library script"),
+    description: "Run a Script Library script on one or more profiles; NEXORA opens and closes each browser. Only one run can be active at a time, and a second request fails while one is running. Returns the run immediately: follow it with aliasmode_scripts_status and aliasmode_scripts_log.",
+    annotations: toolAnnotations("Run an NEXORA library script"),
     inputSchema: {
       type: "object",
       properties: {
@@ -313,13 +313,13 @@ const ALIAS_TOOLS = [
   {
     name: "aliasmode_scripts_status",
     description: "Get the current or last script run: its id, status (running, stopping, finished) and the state of each profile. The run is null when none exists.",
-    annotations: toolAnnotations("Get AliasMode script run status", { readOnly: true }),
+    annotations: toolAnnotations("Get NEXORA script run status", { readOnly: true }),
     inputSchema: EMPTY_SCHEMA,
   },
   {
     name: "aliasmode_scripts_log",
     description: "Read the output log of a script run from a byte offset. Pass the nextOffset of the previous call to read only new output.",
-    annotations: toolAnnotations("Read AliasMode script run log", { readOnly: true }),
+    annotations: toolAnnotations("Read NEXORA script run log", { readOnly: true }),
     inputSchema: {
       type: "object",
       properties: {
@@ -333,13 +333,13 @@ const ALIAS_TOOLS = [
   {
     name: "aliasmode_scripts_stop",
     description: "Stop the running script and close its browsers. Returns the final run state.",
-    annotations: toolAnnotations("Stop the AliasMode script run", { destructive: true }),
+    annotations: toolAnnotations("Stop the NEXORA script run", { destructive: true }),
     inputSchema: EMPTY_SCHEMA,
   },
   {
     name: "aliasmode_scripts_on_open",
-    description: "Set the script that runs each time a profile is opened from the AliasMode app, or omit scriptId to clear it.",
-    annotations: toolAnnotations("Set an AliasMode run-on-open script"),
+    description: "Set the script that runs each time a profile is opened from the NEXORA app, or omit scriptId to clear it.",
+    annotations: toolAnnotations("Set an NEXORA run-on-open script"),
     inputSchema: {
       type: "object",
       properties: {
@@ -353,13 +353,13 @@ const ALIAS_TOOLS = [
   {
     name: "aliasmode_schedules_list",
     description: "List script schedules (jobs with their next and last run), the recent schedule run history, and the run-on-open script of each profile.",
-    annotations: toolAnnotations("List AliasMode script schedules", { readOnly: true }),
+    annotations: toolAnnotations("List NEXORA script schedules", { readOnly: true }),
     inputSchema: EMPTY_SCHEMA,
   },
   {
     name: "aliasmode_schedules_save",
-    description: "Create a schedule that runs a library script on profiles every few hours or daily at a set time, or update one by passing its scheduleId. On update, omitted fields keep their current value. Schedules run only while the AliasMode app is open.",
-    annotations: toolAnnotations("Save an AliasMode script schedule"),
+    description: "Create a schedule that runs a library script on profiles every few hours or daily at a set time, or update one by passing its scheduleId. On update, omitted fields keep their current value. Schedules run only while the NEXORA app is open.",
+    annotations: toolAnnotations("Save an NEXORA script schedule"),
     inputSchema: {
       type: "object",
       properties: {
@@ -380,7 +380,7 @@ const ALIAS_TOOLS = [
   {
     name: "aliasmode_schedules_delete",
     description: "Delete a script schedule. The script itself stays in the library.",
-    annotations: toolAnnotations("Delete an AliasMode script schedule", { destructive: true }),
+    annotations: toolAnnotations("Delete an NEXORA script schedule", { destructive: true }),
     inputSchema: {
       type: "object",
       properties: { scheduleId: { type: "string", minLength: 1 } },
@@ -390,8 +390,8 @@ const ALIAS_TOOLS = [
   },
   {
     name: "browser_close",
-    description: "Safely capture and close the selected AliasMode browser.",
-    annotations: toolAnnotations("Close the selected AliasMode browser", { destructive: true }),
+    description: "Safely capture and close the selected NEXORA browser.",
+    annotations: toolAnnotations("Close the selected NEXORA browser", { destructive: true }),
     inputSchema: EMPTY_SCHEMA,
   },
 ];
@@ -404,7 +404,7 @@ function toolResult(value) {
 }
 
 function safeError(error) {
-  const message = error instanceof Error ? error.message : "AliasMode operation failed";
+  const message = error instanceof Error ? error.message : "NEXORA operation failed";
   return message.replace(/wss?:\/\/\S+/gi, "CDP endpoint").slice(0, 500);
 }
 
@@ -450,7 +450,7 @@ export async function createAliasModeMcp(options = {}) {
 
   const selectBrowser = async (profileId, knownStatus) => {
     const status = knownStatus ?? await runtime.call("browser.status", { profileId });
-    if (!status.running) throw new Error("open this AliasMode profile before selecting it");
+    if (!status.running) throw new Error("open this NEXORA profile before selecting it");
     const wasChromium = selectedEngine === "chromium";
     selectedProfileId = undefined;
     selectedEngine = undefined;
@@ -463,7 +463,7 @@ export async function createAliasModeMcp(options = {}) {
       selectedEngine = "firefox";
       return safeBrowserResult({ ...status, selected: true });
     }
-    if (!status.ws) throw new Error("open this AliasMode profile before selecting it");
+    if (!status.ws) throw new Error("open this NEXORA profile before selecting it");
     await playwright.attach(status.ws);
     selectedProfileId = profileId;
     selectedEngine = "chromium";
@@ -478,7 +478,7 @@ export async function createAliasModeMcp(options = {}) {
 
   const closeBrowser = async (profileId) => {
     const target = profileId || selectedProfileId;
-    if (!target) throw new Error("select an open AliasMode browser first");
+    if (!target) throw new Error("select an open NEXORA browser first");
     const selected = target === selectedProfileId;
     const engine = selectedEngine;
     if (selected) await playwright.detach();
@@ -611,7 +611,7 @@ export async function createAliasModeMcp(options = {}) {
       }
       if (name === "aliasmode_browser_status") {
         const profileId = args.profileId || selectedProfileId;
-        if (!profileId) throw new Error("select an open AliasMode browser first");
+        if (!profileId) throw new Error("select an open NEXORA browser first");
         const status = await runtime.call("browser.status", { profileId });
         const { ws: _ws, firefoxOwner: _firefoxOwner, ...safeStatus } = safeBrowserResult(status);
         return toolResult({ ...safeStatus, selected: profileId === selectedProfileId });
@@ -619,7 +619,7 @@ export async function createAliasModeMcp(options = {}) {
       if (name === "aliasmode_browser_close" || name === "browser_close") {
         return toolResult(await closeBrowser(args.profileId));
       }
-      if (!selectedProfileId) throw new Error("select an open AliasMode browser first");
+      if (!selectedProfileId) throw new Error("select an open NEXORA browser first");
       if (!selectedTools().some((tool) => tool.name === name)) {
         throw new Error(`unknown AliasMode tool: ${name}`);
       }
@@ -680,7 +680,7 @@ async function main() {
     "..",
     // macOS: Contents/Resources -> Contents/MacOS; Linux: lib/<app> -> bin.
     ...(process.platform === "darwin" ? ["..", "MacOS", "aliasmode"]
-      : process.platform === "linux" ? ["..", "..", "bin", "aliasmode"] : ["AliasMode.exe"]),
+      : process.platform === "linux" ? ["..", "..", "bin", "aliasmode"] : ["NEXORA.exe"]),
   );
   const host = await createAliasModeMcp({ runtime: { desktopExecutable } });
   let shuttingDown = false;
@@ -703,7 +703,7 @@ async function main() {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((error) => {
     console.error(`AliasMode MCP could not start: ${safeError(error)}`);
-    console.error("Run AliasMode setup again or open the app once.");
+    console.error("Run NEXORA setup again or open the app once.");
     process.exit(1);
   });
 }
