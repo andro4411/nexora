@@ -37,7 +37,7 @@ const ALLOWED_EXTERNAL_URLS: [&str; 10] = [
     "https://aliasmode.com/acceptable-use/",
     "https://nobleproxy.com/t/aliasmode",
     "https://t.me/aliasmode",
-    "https://github.com/aliasmode/aliasmode",
+    "https://github.com/andro4411/nexora",
     "https://xreacher.com/",
     "https://xreacher.com/?utm_source=aliasmode&utm_medium=app&utm_campaign=outreach&utm_content=profile-editor",
 ];
@@ -382,7 +382,7 @@ mod tests {
             "https://aliasmode.com/acceptable-use/",
             "https://nobleproxy.com/t/aliasmode",
             "https://t.me/aliasmode",
-            "https://github.com/aliasmode/aliasmode",
+            "https://github.com/andro4411/nexora",
             "https://xreacher.com/",
             "https://xreacher.com/?utm_source=aliasmode&utm_medium=app&utm_campaign=outreach&utm_content=profile-editor",
             "https://nobleproxy.com/t/aliasmode?src=sidebar-cart",
