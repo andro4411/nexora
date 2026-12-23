@@ -23,6 +23,22 @@ describe("NEXORA local workspace config", () => {
     })).toEqual({ version: 1, mode: "local", localAnalytics: false });
   });
 
+  test("reading an old Cloud config rewrites it as Local and removes the stored endpoint", () => {
+    const root = mkdtempSync(join(tmpdir(), "nexora-config-"));
+    const path = join(root, "config.json");
+    const store = new AppConfigStore(path);
+    require("node:fs").writeFileSync(path, JSON.stringify({
+      version: 1,
+      mode: "cloud",
+      cloudUrl: "https://old-cloud.example",
+      localAnalytics: false,
+    }));
+    expect(store.read()).toEqual({ version: 1, mode: "local", localAnalytics: false });
+    const saved = JSON.parse(readFileSync(path, "utf8"));
+    expect(saved.mode).toBe("local");
+    expect(saved.cloudUrl).toBeUndefined();
+  });
+
   test("setMode always persists Local without a Cloud endpoint", () => {
     const root = mkdtempSync(join(tmpdir(), "nexora-config-"));
     const path = join(root, "config.json");
