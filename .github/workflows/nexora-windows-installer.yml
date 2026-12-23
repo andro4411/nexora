@@ -105,6 +105,11 @@ jobs:
           }
           Write-Host "Verified $($item.FullName): $($item.Length) bytes"
 
+      - name: Install and launch NEXORA smoke test
+        shell: pwsh
+        run: |
+          ./scripts/smoke-test-windows-install.ps1 -InstallerPath "$env:GITHUB_WORKSPACE/NEXORA-Setup.exe"
+
       - name: Upload NEXORA-Setup.exe
         uses: actions/upload-artifact@v4
         with:
