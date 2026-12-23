@@ -68,6 +68,27 @@ jobs:
             Write-Host "Chromium-only source already applied."
           }
 
+      - name: Apply local-only profile storage changes
+        shell: pwsh
+        run: |
+          $parts = @(
+            "scripts/nexora-local-profiles-only.part1.b64",
+            "scripts/nexora-local-profiles-only.part2.b64",
+            "scripts/nexora-local-profiles-only.part3.b64",
+            "scripts/nexora-local-profiles-only.part4.b64"
+          )
+          if ($parts | ForEach-Object { Test-Path -LiteralPath $_ } | Where-Object { -not $_ } | Select-Object -First 1) {
+            Write-Host "Local-only profile storage patch is incomplete."
+            exit 1
+          }
+          $encoded = ($parts | ForEach-Object { [IO.File]::ReadAllText($_) }) -join ""
+          python -c "import base64,lzma,pathlib; pathlib.Path('.nexora-local-profiles-only.patch').write_bytes(lzma.decompress(base64.b64decode('$encoded')))"
+          if ($LASTEXITCODE -ne 0) { throw "Could not unpack local-only profile changes" }
+          git apply --check --whitespace=nowarn ".nexora-local-profiles-only.patch"
+          if ($LASTEXITCODE -ne 0) { throw "Local-only profile patch does not match current main source" }
+          git apply --whitespace=nowarn ".nexora-local-profiles-only.patch"
+          if ($LASTEXITCODE -ne 0) { throw "Could not apply local-only profile changes" }
+
       - name: Repair Windows application icons
         shell: pwsh
         run: |
@@ -116,6 +137,20 @@ jobs:
           }
           if (Test-Path -LiteralPath "scripts/nexora-chromium-only-build.b64") {
             git rm "scripts/nexora-chromium-only-build.b64"
+          }
+          if (Test-Path -LiteralPath ".nexora-local-profiles-only.patch") {
+            Remove-Item -LiteralPath ".nexora-local-profiles-only.patch" -Force
+          }
+          foreach ($part in @(
+            "scripts/nexora-local-profiles-only.part1.b64",
+            "scripts/nexora-local-profiles-only.part2.b64",
+            "scripts/nexora-local-profiles-only.part3.b64",
+            "scripts/nexora-local-profiles-only.part4.b64"
+          )) {
+            if (Test-Path -LiteralPath $part) { git rm $part }
+          }
+          if (Test-Path -LiteralPath "scripts/nexora-local-profiles-only.patch.lzma.b64") {
+            git rm "scripts/nexora-local-profiles-only.patch.lzma.b64"
           }
           git add -u
           $changes = git status --porcelain
