@@ -5,17 +5,13 @@ import { type CSSProperties, Fragment as KeyedFragment, useCallback, useEffect, 
 import { createRoot } from "react-dom/client";
 import "./styles.css";
 import "./proxies.css";
-import "./services.css";
 import "./agent.css";
-import "./support.css";
 import "./community.css";
 import { AgentHost } from "./agent.tsx";
 import { TelegramPrompt, useTelegramPrompt } from "./community.tsx";
-import { HeartIcon, SupportPanel, SupportPromptCard, SupporterBadge, DEFAULT_SUPPORT_CENTS, isActiveSupporter, supportBonusCents, supporterOf, tiersOf, useSupportPrompt, useSupportStatus, type SupportSource } from "./support.tsx";
 import { ProxiesPage, proxyProblemCount, proxyRequest, useProxyAutoCheck, type ProxyFilter } from "./proxies.tsx";
 import type { ProxyHealth, SavedProxyView } from "../proxy-tools-types.ts";
 import { readPref, writePref } from "./shell-prefs.ts";
-import { ServicesPage } from "./services.tsx";
 import { CartIcon, ProxyProviderOffer, ProxyStoreContext, proxyOfferUrl, type ProxySrc } from "./proxy-offer.tsx";
 import { ReplacementBuy, StorePage, useCloudStore } from "./store.tsx";
 import { trackStoreEvent, useStoreEvents } from "./store-events.ts";
@@ -71,7 +67,6 @@ import {
   resendCloudSignUp,
   verifyCloudSignUp,
   selectAppMode,
-  saveServicesHidden,
   fetchProfiles,
   serialLoader,
   fetchHealth,
@@ -177,14 +172,13 @@ const REFRESH_MS = 3000;
 const PROFILE_PAGE_SIZE = 50;
 const PAGE_SIZES = [25, 50, 100, 200];
 
-const PAGE_TITLES: Record<"profiles" | "scripts" | "settings" | "extensions" | "proxies" | "trash" | "services" | "agent", string> = {
+const PAGE_TITLES: Record<"profiles" | "scripts" | "settings" | "extensions" | "proxies" | "trash" | "agent", string> = {
   profiles: "Profiles",
   scripts: "Scripts",
   settings: "Settings",
   extensions: "Extensions",
   proxies: "Proxies",
   trash: "Trash",
-  services: "Services",
   agent: "Agent",
 };
 
@@ -422,7 +416,6 @@ const ICONS = {
   sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>,
   moon: <path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z" />,
   agent: <><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" /><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" /></>,
-  services: <><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></>,
   help: <><circle cx="12" cy="12" r="9" /><path d="M9.4 9.1a2.7 2.7 0 015.3.7c0 1.8-2.7 2.2-2.7 3.7" /><path d="M12 16.8v.3" /></>,
 } as const;
 
@@ -465,9 +458,9 @@ function useDismiss<T extends HTMLElement>(open: boolean, close: () => void) {
  * NEXORA geometric hexagon mark. The gradient and restrained glow are kept
  * inline so the same mark works in both light and dark dashboard themes.
  */
-function AliasLoop({ className }: { className?: string }) {
+function NexoraMark({ className }: { className?: string }) {
   return (
-    <svg className={className ? `alias-loop ${className}` : "alias-loop"} viewBox="0 0 512 512" aria-hidden="true">
+    <svg className={className ? `nexora-mark ${className}` : "nexora-mark"} viewBox="0 0 512 512" aria-hidden="true">
       <defs>
         <linearGradient id="nexora-mark-gradient" x1="90" y1="120" x2="422" y2="390" gradientUnits="userSpaceOnUse">
           <stop offset="0" stopColor="#20F4E8" />
@@ -1468,7 +1461,7 @@ function App() {
   // "profiles" is the roster; "settings" replaces it in the same content area
   // rather than opening a dialog — Settings outgrew a modal. New profile and
   // Edit stay dialogs: short forms, and a page felt like too much ceremony.
-  const [view, setView] = useState<"profiles" | "scripts" | "settings" | "extensions" | "proxies" | "trash" | "services" | "agent">("profiles");
+  const [view, setView] = useState<"profiles" | "scripts" | "settings" | "extensions" | "proxies" | "trash" | "agent">("profiles");
   const [scriptRunOpen, setScriptRunOpen] = useState(false);
   const [scriptRunProfiles, setScriptRunProfiles] = useState<UiProfile[]>([]);
   const [showCreate, setShowCreate] = useState(false);
@@ -1663,16 +1656,10 @@ function App() {
   // Cloud's proxyStoreMode "link" keeps the wallet (AI credits, renewals, owned proxies) but sells proxies on NobleProxy's page.
   const storeSells = !!storeSnapshot && storeSnapshot.wallet.proxyStoreMode !== "link";
   useStoreEvents(storeSells);
-  // Support NEXORA: the supporter record in Cloud mode, the panel's placement while it is open, and the prompt card.
-  const support = useSupportStatus(isCloudMode && cloudWorkspaceReady(cloudAuth) && !restartRequired, `${cloudAuth?.user?.id ?? ""}:${cloudAuth?.workspace?.id ?? ""}`);
-  const supporter = supporterOf(support.state);
-  const [supportSource, setSupportSource] = useState<SupportSource | null>(null);
-  const supportPrompt = useSupportPrompt({ eligible: isCloudMode && support.state?.available === true, supporter: isActiveSupporter(supporter) });
   // The invitation to the Telegram group, once the workspace is on screen.
   const telegramPrompt = useTelegramPrompt(!!appMode && workspaceReady && !restartRequired && loaded);
   const openCountedProfile = async (id: string) => {
     const result = await openProfile(id);
-    if (result?.ok !== false) supportPrompt.note({ kind: "open" });
     return result;
   };
   // Each way into the store records its placement; the Buy tab view, Pay and the purchase carry it.
@@ -2370,12 +2357,6 @@ function App() {
     return () => { active = false; };
   }, []);
 
-  // A newly installed version is a success moment for the support prompt card, once the supporter record is known.
-  const supportLoaded = support.state !== null;
-  useEffect(() => {
-    if (supportLoaded && desktopUpdateResult?.state === "succeeded") supportPrompt.note({ kind: "update", version: desktopUpdateResult.version });
-  }, [supportLoaded, desktopUpdateResult]);
-
   useEffect(() => {
     fetchAppMode().then((config) => {
       setAppMode(config);
@@ -2676,17 +2657,6 @@ function App() {
     setTheme(choice);
     writeSetting(THEME_KEY, choice);
     try { document.cookie = themeCookie(choice); } catch {}
-  };
-  const [servicesSettingErr, setServicesSettingErr] = useState("");
-  const showServices = async (shown: boolean) => {
-    setServicesSettingErr("");
-    setAppMode((current) => current ? { ...current, servicesHidden: !shown } : current);
-    try {
-      await saveServicesHidden(!shown);
-    } catch (error) {
-      setAppMode((current) => current ? { ...current, servicesHidden: shown } : current);
-      setServicesSettingErr(error instanceof Error ? error.message : String(error));
-    }
   };
   const toggleSidebar = () =>
     setSidebarCollapsed((collapsed) => {
@@ -3734,7 +3704,7 @@ function App() {
       <>
         <main className="onboarding">
         <section className="onboarding-card" aria-labelledby="onboarding-title">
-          <div className="onboarding-brand"><AliasLoop />NEXORA <span>by Xreacher</span></div>
+          <div className="onboarding-brand"><NexoraMark />NEXORA <span>by Xreacher</span></div>
           {restartRequired ? (
             <>
               <h1 id="onboarding-title">{appMode?.mode === "cloud" ? t("Switching to Cloud mode") : t("Switching to Local mode")}</h1>
@@ -3954,7 +3924,7 @@ function App() {
           </button>
         )}
         <div className="brandrow">
-          <div className="brand"><AliasLoop />NEXORA</div>
+          <div className="brand"><NexoraMark />NEXORA</div>
           {appVersion && <span className="appversion" title={appVersion}>{appVersion}</span>}
         </div>
         <div className="newrow">
@@ -4234,7 +4204,6 @@ function App() {
               <b>{isCloudMode ? cloudAuth?.user?.email ?? "Cloud account" : "Local workspace"}</b>
               <span>{isCloudMode ? cloudAuth?.workspace?.role ?? "member" : "No account"}</span>
             </span>
-            {supporter?.tier && <SupporterBadge tier={supporter.tier} className="account-badge" />}
             <Icon name="chevronRight" className="sm" />
           </button>
         </div>
@@ -4320,22 +4289,15 @@ function App() {
           store={storeSnapshot ? (tools) => <StorePage state={storeSnapshot} sellsProxies={storeSells} role={cloudAuth?.workspace?.role} tools={tools} toolsKey={proxyAsk.key} problems={proxyProblems}
             selectedProfileIds={profiles.filter((profile) => selected.has(profile.id)).map((profile) => profile.id)}
             requestedQuantity={storeRequest.quantity} focusKey={storeRequest.key} active={view === "proxies"} src={storeEntry.src} entryKey={storeEntry.key}
-            onEnter={enterStore} onReload={cloudStore.reload} onProfilesChanged={load} onSupport={() => setSupportSource("wallet")} /> : undefined} />
+            onEnter={enterStore} onReload={cloudStore.reload} onProfilesChanged={load} /> : undefined} />
         <TrashPage key={`trash:${appMode?.mode}:${cloudAuth?.user?.id ?? ""}:${cloudAuth?.workspace?.id ?? ""}`}
           active={view === "trash"} onChanged={load} folderTree={folders} />
       </>}
-      <ServicesPage active={view === "services"} />
       <AgentHost key={`agent:${appMode?.mode}:${cloudAuth?.user?.id ?? ""}:${cloudAuth?.workspace?.id ?? ""}`} active={view === "agent"}
         cloudMode={isCloudMode} owner={cloudAuth?.workspace?.role === "owner"} wallet={storeSnapshot?.wallet ?? null} draft={agentDraft}
         onReloadWallet={cloudStore.reload} onUseCloud={() => requestModeSwitch("cloud")} onOpenPage={() => setView("agent")} />
-      {supportSource && <SupportPanel source={supportSource} mode={isCloudMode && cloudWorkspaceReady(cloudAuth) ? "cloud" : "local"} owner={cloudAuth?.workspace?.role === "owner"} state={support.state}
-        balanceCents={storeSnapshot?.wallet.balanceCents ?? null} onClose={() => setSupportSource(null)}
-        onReload={async () => { await Promise.all([support.reload(), cloudStore.reload()]); }}
-        onUseCloud={() => { setSupportSource(null); requestModeSwitch("cloud"); }} />}
       {telegramPrompt.visible && <TelegramPrompt href="https://t.me/aliasmode" markPath="M23.91 3.79 20.3 20.84c-.25 1.21-.98 1.5-1.99.93l-5.49-4.05-2.65 2.55c-.3.3-.55.55-1.12.55l.4-5.63 10.24-9.25c.45-.4-.1-.62-.69-.22L6.44 13.09.2 11.14c-1.36-.42-1.38-1.36.28-2.01L22.17 1.8c1.13-.42 2.12.26 1.74 1.99Z" onJoin={telegramPrompt.join} onDismiss={telegramPrompt.dismiss} />}
       {/* Never on the Agent page, where the credit notice lives. */}
-      {supportPrompt.visible && !supportSource && view !== "agent" && !telegramPrompt.visible && <SupportPromptCard bonusCents={supportBonusCents(tiersOf(support.state), DEFAULT_SUPPORT_CENTS)}
-        onSupport={() => { supportPrompt.hide(); setSupportSource("prompt-card"); }} onSnooze={supportPrompt.snooze} />}
       {view === "profiles" ? (
       <div className="workspace">
         {showImportOffer && profilesWithoutProxy > 0 && (
@@ -4953,11 +4915,6 @@ function App() {
                   ))}
                 </select>
               </label>
-              {appMode && <label className="extchk">
-                <input type="checkbox" checked={!appMode.servicesHidden} onChange={(event) => void showServices(event.target.checked)} />
-                <span>{t("Show Services in the sidebar")}</span>
-              </label>}
-              {servicesSettingErr && <p className="modal-err" role="alert">{t(servicesSettingErr)}</p>}
             </div>
           </section>
 <section className="settings-card update-settings">
@@ -5038,16 +4995,6 @@ function App() {
               </button>
             )}
             {authErr && <p className="modal-err" role="alert">{authErr}</p>}
-            </div>
-          </section>
-
-          <section className="settings-card support-settings">
-            <header><HeartIcon filled className="sm" /><h2>{t("Support NEXORA")}</h2>{supporter?.tier && <SupporterBadge tier={supporter.tier} />}</header>
-            <div className="card-body">
-              <p>{t("NEXORA is free and open source. Supporters pay for servers and engine builds.")}</p>
-              <button className="btn" type="button" onClick={() => setSupportSource("settings")}>
-                <HeartIcon className="sm" />{supporter?.tier ? t("Support again or edit your profile") : t("Support NEXORA")}
-              </button>
             </div>
           </section>
 
@@ -5196,7 +5143,7 @@ function App() {
       </div>
       ) : null}
       {/* Every page has a bottom bar: the Agent button gets a fixed slot there and never covers a page control. */}
-      {(view === "proxies" || view === "scripts" || view === "extensions" || view === "services" || view === "trash" || view === "settings") && (
+      {(view === "proxies" || view === "scripts" || view === "extensions" || view === "trash" || view === "settings") && (
         <footer className="statusbar">
           <span className="stat"><b>{profiles.length}</b> {t("profiles")}</span>
           <span className="stat"><StatusDot running={runningCount > 0} /><b>{runningCount}</b> {t("running")}</span>
