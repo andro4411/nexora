@@ -42,7 +42,7 @@ test("Cloud client rejects insecure non-loopback service URLs", () => {
   expect(() => new CloudClient({
     baseUrl: "http://cloud.example",
     accessToken: () => "token",
-  })).toThrow("AliasMode Cloud URL must use HTTPS");
+  })).toThrow("NEXORA Cloud URL must use HTTPS");
 });
 
 test("Cloud client sends bearer and device credentials to versioned endpoints", async () => {
@@ -387,7 +387,7 @@ test("Cloud client preserves HTTP status for non-JSON failures", async () => {
     name: "CloudApiError",
     code: "internal_error",
     status: 502,
-    message: "AliasMode Cloud /profiles returned non-JSON (502, text/html)",
+    message: "NEXORA Cloud /profiles returned non-JSON (502, text/html)",
   });
 });
 
