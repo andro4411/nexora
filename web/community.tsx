@@ -85,8 +85,8 @@ export function TelegramPrompt({ href, markPath, onJoin, onDismiss }: {
         <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12" /></svg>
       </button>
       <div className="tg-body">
-        <h2 id="tg-title">{t("Join the AliasMode group on Telegram")}</h2>
-        <p id="tg-text">{t("Talk to the team and to other AliasMode users.")}</p>
+        <h2 id="tg-title">{t("Join the NEXORA group on Telegram")}</h2>
+        <p id="tg-text">{t("Talk to the team and to other NEXORA users.")}</p>
         <ul className="tg-points">
           {POINTS.map((point) => <li key={point}>
             <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>{t(point)}
