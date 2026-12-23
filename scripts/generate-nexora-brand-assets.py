@@ -3,16 +3,12 @@
 from __future__ import annotations
 import os
 import platform
-import shutil
-import subprocess
-import tempfile
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 ROOT = Path(os.environ.get("NEXORA_PROJECT_ROOT", Path(__file__).resolve().parents[1]))
 ICONS = ROOT / "src-tauri/icons"
 WIN = ROOT / "src-tauri/windows"
-MAC = ROOT / "src-tauri/macos"
 STOPS = [(0.0, (24,245,238)), (.34,(16,169,255)), (.68,(54,88,255)), (1.0,(223,53,255))]
 
 def color(t):
@@ -41,8 +37,6 @@ def font(size,bold=False):
     if platform.system()=="Windows":
         candidates += [r"C:\Windows\Fonts\segoeuib.ttf" if bold else r"C:\Windows\Fonts\segoeui.ttf",
                        r"C:\Windows\Fonts\arialbd.ttf" if bold else r"C:\Windows\Fonts\arial.ttf"]
-    if platform.system()=="Darwin":
-        candidates += ["/System/Library/Fonts/Supplemental/Arial Bold.ttf" if bold else "/System/Library/Fonts/Supplemental/Arial.ttf"]
     candidates += ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"]
     for p in candidates:
         try: return ImageFont.truetype(p,size)
@@ -109,47 +103,22 @@ def sidebar():
     d.line((76,260,141,260),fill=(155,62,255,255),width=1)
     return im.convert("RGB")
 
-def dmg(size):
-    w,h=size
-    strip=Image.new("RGBA",(w,1))
-    strip.putdata([(3+int(3*x/w),7+int(8*x/w),19+int(17*x/w),255) for x in range(w)])
-    im=strip.resize((w,h),Image.Resampling.BILINEAR).convert("RGB")
-    s=int(136*w/660); mk=font_mark(s); x=(w-s)//2; y=int(28*w/660)
-    im.paste(mk.convert("RGB"),(x,y),mk.getchannel("A"))
-    d=ImageDraw.Draw(im); tf=font(max(14,int(29*w/660)),True)
-    b=d.textbbox((0,0),"NEXORA",font=tf); d.text(((w-b[2]+b[0])/2,int(174*w/660)),"NEXORA",font=tf,fill=(243,248,255))
-    yy=int(300*w/660); left=int(156*w/660); right=int(504*w/660)
-    d.line((left,yy,right,yy),fill=(28,130,255),width=max(1,int(w/660)))
-    d.line((left,yy,int(490*w/660),yy),fill=(22,222,241),width=max(1,int(w/660)))
-    d.polygon([(right,yy),(int(492*w/660),yy-int(8*w/660)),(int(492*w/660),yy+int(8*w/660))],fill=(60,132,255))
-    cf=font(max(7,int(10*w/660))); caption="DRAG NEXORA TO APPLICATIONS"
-    b=d.textbbox((0,0),caption,font=cf); d.text(((w-b[2]+b[0])/2,int(315*w/660)),caption,font=cf,fill=(174,205,242))
-    return im
-
-def icns(icon_path):
-    if platform.system()!="Darwin" or not shutil.which("iconutil"): return
-    with tempfile.TemporaryDirectory(prefix="nexora-iconset-") as tmp:
-        iconset=Path(tmp)/"NEXORA.iconset"; iconset.mkdir()
-        with Image.open(icon_path) as src:
-            for n in [16,32,128,256,512]:
-                src.resize((n,n),Image.Resampling.LANCZOS).save(iconset/f"icon_{n}x{n}.png")
-                src.resize((n*2,n*2),Image.Resampling.LANCZOS).save(iconset/f"icon_{n}x{n}@2x.png")
-        subprocess.run(["iconutil","-c","icns",str(iconset),"-o",str(ICONS/"icon.icns")],check=True)
-
 def main():
-    for d in [ICONS,WIN,MAC]: d.mkdir(parents=True,exist_ok=True)
-    p=ICONS/"icon.png"; mark(1024).save(p,format="PNG",optimize=True)
-    Image.open(p).resize((256,256),Image.Resampling.LANCZOS).save(ICONS/"icon.ico",format="ICO",
-        sizes=[(16,16),(24,24),(32,32),(48,48),(64,64),(128,128),(256,256)])
-    icns(p)
-    header().save(WIN/"header.bmp",format="BMP")
-    sidebar().save(WIN/"sidebar.bmp",format="BMP")
-    dmg((660,400)).save(MAC/"dmg-background.png",format="PNG",optimize=True)
-    dmg((1320,800)).save(MAC/"dmg-background@2x.png",format="PNG",optimize=True)
-    for path in [p,ICONS/"icon.ico",WIN/"header.bmp",WIN/"sidebar.bmp",MAC/"dmg-background.png",MAC/"dmg-background@2x.png"]:
-        with Image.open(path) as im: im.verify()
-    if platform.system()=="Darwin" and not (ICONS/"icon.icns").is_file():
-        raise SystemExit("iconutil did not create icon.icns")
-    print("Generated NEXORA app icon, Windows installer artwork and macOS DMG backgrounds.")
-
-if __name__=="__main__": main()
+    for directory in [ICONS, WIN]:
+        directory.mkdir(parents=True, exist_ok=True)
+    icon = ICONS / "icon.png"
+    mark(1024).save(icon, format="PNG", optimize=True)
+    Image.open(icon).resize((256, 256), Image.Resampling.LANCZOS).save(
+        ICONS / "icon.ico",
+        format="ICO",
+        sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)],
+    )
+    header().save(WIN / "header.bmp", format="BMP")
+    sidebar().save(WIN / "sidebar.bmp", format="BMP")
+    for path in [icon, ICONS / "icon.ico", WIN / "header.bmp", WIN / "sidebar.bmp"]:
+        with Image.open(path) as image:
+            image.verify()
+    print("Generated NEXORA app icon and Windows installer artwork.")
+ 
+if __name__ == "__main__":
+    main()
