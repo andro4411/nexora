@@ -4,53 +4,39 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AppConfigStore, legacyHubUrl, parseAppConfig } from "./app-config.ts";
 
-describe("NEXORA app config", () => {
-  test("fresh installs remain unconfigured with Local analytics disabled", () => {
+describe("NEXORA local workspace config", () => {
+  test("fresh installs start directly in the Local workspace", () => {
     const root = mkdtempSync(join(tmpdir(), "nexora-config-"));
     expect(new AppConfigStore(join(root, "config.json")).read()).toEqual({
       version: 1,
-      mode: "unconfigured",
+      mode: "local",
       localAnalytics: false,
     });
   });
 
-  test("Cloud mode requires HTTPS except for loopback development", () => {
-    expect(() => parseAppConfig({ version: 1, mode: "cloud", cloudUrl: "http://example.com", localAnalytics: false }))
-      .toThrow("Cloud URL must use HTTPS");
-    expect(parseAppConfig({ version: 1, mode: "cloud", cloudUrl: "http://127.0.0.1:54321", localAnalytics: false }).cloudUrl)
-      .toBe("http://127.0.0.1:54321");
+  test("legacy Cloud config is migrated to Local and its Cloud URL is discarded", () => {
+    expect(parseAppConfig({
+      version: 1,
+      mode: "cloud",
+      cloudUrl: "https://old-cloud.example",
+      localAnalytics: false,
+    })).toEqual({ version: 1, mode: "local", localAnalytics: false });
   });
 
-  test("writes normalized config atomically", () => {
+  test("setMode always persists Local without a Cloud endpoint", () => {
     const root = mkdtempSync(join(tmpdir(), "nexora-config-"));
     const path = join(root, "config.json");
     const store = new AppConfigStore(path);
     expect(store.setMode("cloud", "https://cloud.aliasmode.test/")).toEqual({
       version: 1,
-      mode: "cloud",
-      cloudUrl: "https://cloud.aliasmode.test",
+      mode: "local",
       localAnalytics: false,
     });
     expect(JSON.parse(readFileSync(path, "utf8"))).toEqual(store.read());
   });
 
-  test("switching to Local removes the Cloud endpoint", () => {
-    const root = mkdtempSync(join(tmpdir(), "nexora-config-"));
-    const store = new AppConfigStore(join(root, "config.json"));
-    store.setMode("cloud", "https://cloud.aliasmode.test");
-    expect(store.setMode("local")).toEqual({ version: 1, mode: "local", localAnalytics: false });
-  });
-
-  test("legacy HUB_URL never handles an explicit Local or Cloud selection", () => {
+  test("legacy HUB_URL is never used by the Local workspace", () => {
     const env = { HUB_URL: "https://legacy-hub.example" };
-    expect(legacyHubUrl({ version: 1, mode: "unconfigured", localAnalytics: false }, env))
-      .toBe("https://legacy-hub.example");
     expect(legacyHubUrl({ version: 1, mode: "local", localAnalytics: false }, env)).toBeUndefined();
-    expect(legacyHubUrl({
-      version: 1,
-      mode: "cloud",
-      cloudUrl: "https://cloud.aliasmode.test",
-      localAnalytics: false,
-    }, env)).toBeUndefined();
   });
 });
