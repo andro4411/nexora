@@ -2,6 +2,10 @@ import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { mkdirSync } from "node:fs";
 
+/**
+ * Cloud is retained in the type only so older call sites and config files can
+ * be read during migration. parseAppConfig always resolves it to Local.
+ */
 export type AppMode = "unconfigured" | "local" | "cloud";
 
 export interface AppConfig {
@@ -13,7 +17,7 @@ export interface AppConfig {
 
 const DEFAULT_CONFIG: AppConfig = {
   version: 1,
-  mode: "unconfigured",
+  mode: "local",
   localAnalytics: false,
 };
 
@@ -24,9 +28,12 @@ export function normalizeSecureServiceUrl(value: string, label: string): string 
   return parsed.toString().replace(/\/$/, "");
 }
 
-function normalizeCloudUrl(value: unknown): string | undefined {
-  if (typeof value !== "string" || !value.trim()) return undefined;
-  return normalizeSecureServiceUrl(value, "Cloud");
+/**
+ * Cloud URLs are intentionally ignored. This function remains exported for
+ * compatibility with existing internal callers, but never returns an endpoint.
+ */
+function normalizeCloudUrl(_value: unknown): undefined {
+  return undefined;
 }
 
 export function parseAppConfig(value: unknown): AppConfig {
@@ -36,12 +43,11 @@ export function parseAppConfig(value: unknown): AppConfig {
   if (raw.mode !== "unconfigured" && raw.mode !== "local" && raw.mode !== "cloud") {
     throw new Error("invalid NEXORA mode");
   }
-  const cloudUrl = normalizeCloudUrl(raw.cloudUrl);
-  if (raw.mode === "cloud" && !cloudUrl) throw new Error("Cloud mode requires a Cloud URL");
+  // Older installations may still have mode=cloud. Migrate them safely to
+  // Local without moving or deleting any local profiles, databases or sessions.
   return {
     version: 1,
-    mode: raw.mode,
-    ...(cloudUrl ? { cloudUrl } : {}),
+    mode: raw.mode === "cloud" ? "local" : raw.mode === "unconfigured" ? "local" : "local",
     localAnalytics: raw.localAnalytics === true,
   };
 }
@@ -74,8 +80,7 @@ export class AppConfigStore {
     return normalized;
   }
 
-  setMode(mode: Exclude<AppMode, "unconfigured">, cloudUrl?: string): AppConfig {
-    const current = this.read();
-    return this.write({ ...current, mode, ...(mode === "cloud" ? { cloudUrl } : { cloudUrl: undefined }) });
+  setMode(_mode: Exclude<AppMode, "unconfigured">, _cloudUrl?: string): AppConfig {
+    return this.write({ ...this.read(), mode: "local", localAnalytics: false });
   }
 }
