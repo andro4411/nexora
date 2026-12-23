@@ -55,6 +55,40 @@ jobs:
           } else {
             Write-Host "Chromium-only source already applied."
           }
+      - name: Repair Tauri icons from the valid ICNS master
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check --quiet Pillow==11.2.1
+          if ($LASTEXITCODE -ne 0) { throw "Could not install Pillow for icon repair" }
+          $repair = @'
+from pathlib import Path
+from PIL import Image
+
+root = Path("src-tauri/icons")
+master = root / "icon.icns"
+png = root / "icon.png"
+ico = root / "icon.ico"
+
+with Image.open(master) as source:
+    image = source.convert("RGBA")
+    if image.size != (1024, 1024):
+        raise SystemExit(f"Unexpected ICNS dimensions: {image.size}")
+    image.save(png, format="PNG", optimize=True)
+    image.resize((256, 256), Image.Resampling.LANCZOS).save(
+        ico,
+        format="ICO",
+        sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)],
+    )
+
+for path in (png, ico):
+    with Image.open(path) as check:
+        check.verify()
+print("Rebuilt and verified Windows ICO and PNG icons from icon.icns.")
+'@
+          $script = Join-Path $env:RUNNER_TEMP "repair-nexora-icons.py"
+          [IO.File]::WriteAllText($script, $repair, [Text.UTF8Encoding]::new($false))
+          python $script
+          if ($LASTEXITCODE -ne 0) { throw "Tauri icon repair failed" }
       - name: Build NSIS installer
         run: bun run desktop:build:nsis
       - name: Name installer and verify it
@@ -101,6 +135,13 @@ jobs:
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git commit -m "Make NEXORA Chromium-only and prepare Windows installer"
             if ($LASTEXITCODE -ne 0) { throw "git commit failed" }
+            git fetch origin main
+            if ($LASTEXITCODE -ne 0) { throw "could not fetch the latest main branch" }
+            git rebase origin/main
+            if ($LASTEXITCODE -ne 0) {
+              git rebase --abort
+              throw "could not rebase Chromium-only changes onto the latest main"
+            }
             git push origin HEAD:main
             if ($LASTEXITCODE -ne 0) { throw "could not publish Chromium-only source changes to main" }
           }
