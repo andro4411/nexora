@@ -1240,6 +1240,7 @@ mod tests {
         let valid = Url::parse(&manifest_url(tag)).unwrap();
         assert!(is_release_asset_url(&valid, tag, UPDATE_MANIFEST));
         for invalid in [
+            "https://github.com/aliasmode/aliasmode/releases/download/v0.1.0-beta.36/latest-v2.json",
             "http://github.com/aliasmode/aliasmode/releases/download/v0.1.0-beta.36/latest-v2.json",
             "https://example.com/aliasmode/aliasmode/releases/download/v0.1.0-beta.36/latest-v2.json",
             "https://github.com/other/aliasmode/releases/download/v0.1.0-beta.36/latest-v2.json",
