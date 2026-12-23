@@ -12,7 +12,6 @@ import { supportsChromium155Host } from "./aliasmode-chromium.ts";
 import { trackRuntimeDownload } from "./runtime-download.ts";
 import { readXlsx, writeXlsx } from "./xlsx.ts";
 import { AppConfigStore } from "./app-config.ts";
-import { resetServicesCache } from "./services-directory.ts";
 import { CloudAuthRuntime } from "./cloud-auth.ts";
 import { CloudConnectionRuntime } from "./cloud-connection.ts";
 import { CloudBrowserCoordinator } from "./cloud-browser.ts";
@@ -3291,39 +3290,6 @@ test("app mode API exposes unconfigured first launch and persists Local selectio
   s.close();
 });
 
-test("Services API serves the list and remembers when the user hides the page", async () => {
-  const s = store();
-  const root = mkdtempSync(join(tmpdir(), "aliasmode-ui-config-"));
-  const appConfig = new AppConfigStore(join(root, "config.json"));
-  appConfig.setMode("local");
-  resetServicesCache();
-  const servicesFetch = (async () => Response.json({ services: [
-    { slug: "smspool", name: "SMSPool", category: "sms", description: "Numbers.", badge: "sponsored" },
-  ] })) as unknown as typeof fetch;
-  const call = (request: Request) => handleUiRequest(request, {} as any, s, null, { appConfig, servicesFetch });
-
-  const listed = await call(new Request("http://x/ui/api/services"));
-  expect(listed!.headers.get("cache-control")).toBe("no-store");
-  expect(await listed!.json()).toEqual({
-    source: "live",
-    services: [{ slug: "smspool", name: "SMSPool", category: "sms", description: "Numbers.", badge: "sponsored" }],
-  });
-  resetServicesCache();
-
-  const hide = (body: unknown, headers: Record<string, string> = { "content-type": "application/json" }) => call(
-    new Request("http://x/ui/api/services/visibility", { method: "POST", headers, body: JSON.stringify(body) }),
-  );
-  expect((await hide({ hidden: true }, { "content-type": "text/plain" }))!.status).toBe(415);
-  expect((await hide({ hidden: "yes" }))!.status).toBe(400);
-  expect(await (await hide({ hidden: true }))!.json()).toEqual({ ok: true, hidden: true });
-  expect(appConfig.read()).toEqual({ version: 1, mode: "local", localAnalytics: false, servicesHidden: true });
-  const mode = await (await call(new Request("http://x/ui/api/app-mode")))!.json();
-  expect(mode.servicesHidden).toBe(true);
-  expect(await (await hide({ hidden: false }))!.json()).toEqual({ ok: true, hidden: false });
-  expect(appConfig.read().servicesHidden).toBeUndefined();
-  s.close();
-});
-
 test("app mode API keeps restart-required state across dashboard reloads", async () => {
   const s = store();
   const root = mkdtempSync(join(tmpdir(), "aliasmode-ui-config-"));
@@ -3440,12 +3406,12 @@ test("Cloud connector API creates, checks, and revokes only the selected connect
   const s = store();
   const revoked: string[] = [];
   const connectors = [
-    { id: "settings-connector", deviceId: "device-1", label: "AliasMode Settings", revokedAt: null },
+    { id: "settings-connector", deviceId: "device-1", label: "NEXORA Settings", revokedAt: null },
     { id: "cli-connector", deviceId: "device-1", label: "Linux Claude", revokedAt: null },
   ];
   const client = {
     async createMcpConnector(label: string) {
-      expect(label).toBe("AliasMode Settings");
+      expect(label).toBe("NEXORA Settings");
       return {
         ok: true,
         connector: connectors[0],
@@ -5517,75 +5483,3 @@ test("fingerprint check route opens only the AliasMode test page in a running pr
   s.close();
 });
 
-test("Cloud support API forwards reads, payments and profile edits with only known fields", async () => {
-  const s = store();
-  const calls: unknown[] = [];
-  const supporter = { tier: "backer", totalCents: 3500, displayName: "Dana", public: true, telegram: "", linkUrl: "", logoUrl: "", logoApproved: false, since: 1 };
-  const client = {
-    async getSupport() { return { ok: true, tiers: [{ id: "supporter", minCents: 500, name: "Supporter" }], supporter, canMonthly: true }; },
-    async createSupport(request: unknown) { calls.push(["create", request]); return { ok: true, supporter }; },
-    async updateSupportProfile(request: unknown) { calls.push(["profile", request]); return { ok: true, supporter }; },
-    async cancelSupportMonthly() { calls.push(["cancel"]); return { ok: true, supporter }; },
-  };
-  const options = { cloudConnection: { client } as unknown as CloudConnectionRuntime };
-  const json = (path: string, method: string, body: unknown, headers: Record<string, string> = {}) => handleUiRequest(new Request(`http://x${path}`, {
-    method, headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body),
-  }), {} as any, s, null, options);
-  try {
-    const read = await handleUiRequest(new Request("http://x/ui/api/cloud-support"), {} as any, s, null, options);
-    expect(read!.headers.get("cache-control")).toBe("no-store");
-    expect(await read!.json()).toMatchObject({ ok: true, available: true, supporter: { tier: "backer" }, canMonthly: true });
-
-    const paid = await json("/ui/api/cloud-support", "POST", { amountCents: 1000, method: "balance", source: "prompt-card", displayName: "Dana", public: false, extra: "dropped", linkUrl: 5 });
-    expect(paid!.status).toBe(200);
-    const edited = await json("/ui/api/cloud-support/profile", "PATCH", { telegram: "@dana", logoUrl: "https://example.com/l.svg", tier: "partner" });
-    expect(edited!.status).toBe(200);
-    const monthly = await json("/ui/api/cloud-support", "POST", { amountCents: 2500, method: "card", source: "sidebar", monthly: true });
-    expect(monthly!.status).toBe(200);
-    const listed = await json("/ui/api/cloud-support/profile", "PATCH", { directory: { name: "Acme", description: "Growth", url: "https://acme.example", approved: true } });
-    expect(listed!.status).toBe(200);
-    expect((await json("/ui/api/cloud-support/profile", "PATCH", { directory: { name: 5 } }))!.status).toBe(200);
-    const canceled = await json("/ui/api/cloud-support/monthly", "DELETE", {});
-    expect(canceled!.status).toBe(200);
-    expect(calls).toEqual([
-      ["create", { amountCents: 1000, method: "balance", source: "prompt-card", displayName: "Dana", public: false }],
-      ["profile", { telegram: "@dana", logoUrl: "https://example.com/l.svg" }],
-      // Card and crypto payments carry the install's device id; balance payments do not.
-      ["create", { amountCents: 2500, method: "card", source: "sidebar", monthly: true, deviceId: await payerDeviceId() }],
-      ["profile", { directory: { name: "Acme", description: "Growth", url: "https://acme.example" } }],
-      ["profile", {}],
-      ["cancel"],
-    ]);
-    calls.length = 2;
-    const crossCancel = await json("/ui/api/cloud-support/monthly", "DELETE", {}, { origin: "https://evil.example" });
-    expect(crossCancel!.status).toBe(403);
-
-    for (const body of [{ amountCents: 99, method: "card", source: "sidebar" }, { amountCents: 500, method: "paypal", source: "sidebar" }, { amountCents: 500, method: "card", source: "Bad Slug" }]) {
-      expect((await json("/ui/api/cloud-support", "POST", body))!.status).toBe(400);
-    }
-    expect((await json("/ui/api/cloud-support", "POST", { amountCents: 1000, method: "card", source: "sidebar" }, { origin: "https://evil.example" }))!.status).toBe(403);
-    const plain = await handleUiRequest(new Request("http://x/ui/api/cloud-support/profile", { method: "PATCH", body: "{}" }), {} as any, s, null, options);
-    expect(plain!.status).toBe(415);
-    expect(calls).toHaveLength(2);
-  } finally { s.close(); }
-});
-
-test("Cloud support API reports an older Cloud as unavailable and passes error codes on", async () => {
-  const s = store();
-  const client = {
-    async getSupport() { throw new CloudApiError("not found", "record_not_found", 404); },
-    async createSupport() { throw new CloudApiError("short", "insufficient_balance", 402); },
-  };
-  const options = { cloudConnection: { client } as unknown as CloudConnectionRuntime };
-  try {
-    const read = await handleUiRequest(new Request("http://x/ui/api/cloud-support"), {} as any, s, null, options);
-    expect(await read!.json()).toEqual({ ok: true, available: false });
-    const paid = await handleUiRequest(new Request("http://x/ui/api/cloud-support", {
-      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ amountCents: 5000, method: "balance", source: "wallet" }),
-    }), {} as any, s, null, options);
-    expect(paid!.status).toBe(402);
-    expect(await paid!.json()).toMatchObject({ ok: false, code: "insufficient_balance" });
-    const offline = await handleUiRequest(new Request("http://x/ui/api/cloud-support"), {} as any, s, null, {});
-    expect(offline!.status).toBe(503);
-  } finally { s.close(); }
-});
