@@ -1441,14 +1441,10 @@ export class Launcher {
   }
 
   private assertHostCompatibility(profile: Profile): void {
+    // The Windows edition has a single supported browser engine. Keep legacy
+    // Firefox records untouched on disk, but never attempt to run their engine.
     if (profile.engine === "firefox") {
-      if (!profile.firefox || profile.firefox.version !== 1 || profile.firefox.runtimeVersion !== FIREFOX_RUNTIME_VERSION) {
-        throw new BrowserLaunchError("preflight", "firefox_configuration");
-      }
-      if (this.enforceHostCompatibility && !supportsFirefoxHost(this.hostPlatform, this.hostArch)) {
-        throw new BrowserLaunchError("preflight", "firefox_host");
-      }
-      return;
+      throw new Error("Firefox profiles are no longer supported. Create or import a Chromium profile instead.");
     }
     // Checked before the runtime download: Chrome would stop at once with "No usable sandbox".
     if (this.chromiumSandboxBlockedFn()) throw new BrowserLaunchError("preflight", "chromium_sandbox");
