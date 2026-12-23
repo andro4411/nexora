@@ -1629,7 +1629,7 @@ function App() {
   const desktopUpdateCheckStarted = useRef(false);
   const isCloudMode = appMode?.mode === "cloud"; // Cloud account/services mode
   // Profile ownership is always local, even when the operator signs in to Cloud
-  // for workspace, support, store or remote MCP features.
+  // for workspace, store or remote MCP features.
   const isCloudProfileMode = false;
   const profilesWithoutProxy = profiles.filter((p) => !p.proxy?.trim()).length;
   // Local profile management must remain available while Cloud authentication
