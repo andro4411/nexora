@@ -6,7 +6,7 @@
  * server.ts / ui.ts) never trigger React bundling.
  */
 
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import trayPanel from "./web/tray-panel.html";
 import index from "./web/index.html";
 import { profileDisplayNo, type Launcher } from "./launcher.ts";
@@ -238,7 +238,7 @@ async function handleAutomationRequest(
 export function serveAutomationApi(opts: Omit<DashboardServerOptions, "hostname">) {
   const { port = 50400 } = opts;
   const hostname = "127.0.0.1";
-  const log = opts.log ?? ((m) => console.log(`[aliasmode] ${m}`));
+  const log = opts.log ?? ((m) => console.log(`[NEXORA] ${m}`));
   const admission = opts.lifecycleAdmission ?? new LifecycleAdmissionController(opts.lifecycleAdmissionOptions);
   const lifecycle = { admission };
   try {
@@ -305,10 +305,8 @@ export function serveDashboard(opts: DashboardServerOptions) {
   const scheduler = library && runner ? new Scheduler({ root: opts.paths!.root, runner, scope: () => library.scope(), isOpen: opts.remote ? undefined : (id) => launcher.certifiedActive(id), log }) : undefined;
   scheduler?.start();
   const scripts = library && agentNonce && runner ? { library, nonce: agentNonce, python, runner, scheduler } : undefined;
-  // The hub and the in-process host share this object, so they see the runner set here.
+  // Expose the local script runner through the authenticated browser-control bridge.
   if (scripts) agentControlDeps.scripts = scripts;
-  // The desktop app drives browsers through its packaged `aliasmode-mcp` helper; a source checkout
-  // runs the same MCP host inside this server.
   if (library && python) {
     python.prune();
     // A user who already has a Python script gets the runtime before the first run.
