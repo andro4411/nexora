@@ -10,7 +10,7 @@ const tables = {
 
 test("every Russian translation key is used by the application and keeps its placeholders", async () => {
   const sources = await Promise.all(
-    ["app.tsx", "proxies.tsx", "scripts.tsx", "trash.tsx", "proxy-offer.tsx", "store.tsx", "services.tsx", "agent.tsx", "support.tsx", "markdown.tsx", "desktop-update-result.ts", "team-access.tsx", "confirm.tsx", "community.tsx"]
+    ["app.tsx", "proxies.tsx", "scripts.tsx", "trash.tsx", "proxy-offer.tsx", "store.tsx", "agent.tsx", "markdown.tsx", "desktop-update-result.ts", "team-access.tsx", "confirm.tsx", "community.tsx"]
       .map((file) => Bun.file(new URL(`./${file}`, import.meta.url)).text()),
   );
   const source = sources.join("\n");
