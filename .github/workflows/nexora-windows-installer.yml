@@ -26,6 +26,22 @@ jobs:
           target: x86_64-pc-windows-msvc
       - name: Install JavaScript dependencies
         run: bun install --frozen-lockfile
+      - name: Prime Bun Windows compile target cache on the Bun cache drive
+        shell: pwsh
+        run: |
+          $primeDir = Join-Path $env:USERPROFILE ".bun/nexora-compile-prime"
+          New-Item -ItemType Directory -Force -Path $primeDir | Out-Null
+          $sourcePath = Join-Path $primeDir "prime.ts"
+          $outputPath = Join-Path $primeDir "prime.exe"
+          [IO.File]::WriteAllText($sourcePath, 'console.log("NEXORA Bun cache prime");', [Text.UTF8Encoding]::new($false))
+          Push-Location $primeDir
+          try {
+            bun build --compile --target=bun-windows-x64-baseline .\prime.ts --outfile .\prime.exe
+            if ($LASTEXITCODE -ne 0) { throw "Bun Windows compile target cache priming failed" }
+          } finally {
+            Pop-Location
+          }
+          Remove-Item -LiteralPath $primeDir -Recurse -Force
       - name: Apply Chromium-only release configuration
         shell: pwsh
         run: |
