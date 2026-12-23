@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * AliasMode browser profile manager CLI.
+ * NEXORA browser profile manager CLI.
  *
  * Easiest path (drop-in):
  *   1. Put your AdsPower export .txt file(s) in inbox/
@@ -162,13 +162,13 @@ export function cloudRuntimeConfiguration(
   if (config.mode !== "cloud") return null;
   const cloudUrl = normalizeSecureServiceUrl(
     selectedCloudUrl(config, env),
-    "AliasMode Cloud",
+    "NEXORA Cloud",
   );
   return {
     apiUrl: cloudUrl,
     authUrl: normalizeSecureServiceUrl(
       nonblank(env.ALIASMODE_SUPABASE_URL) ?? cloudUrl,
-      "AliasMode Auth",
+      "NEXORA Auth",
     ),
     anonKey: nonblank(env.ALIASMODE_SUPABASE_ANON_KEY) ?? OFFICIAL_CLOUD_ANON_KEY,
   };
@@ -405,9 +405,9 @@ function makeLauncher(
     // full browser identity probe cannot complete. Never enable in production.
     unsafeDisableIdentityGates: unsafeCanary,
     ...(unsafeCanary ? { cdpReadyTimeoutMs: UNSAFE_CANARY_TIMEOUT_MS } : {}),
-    // AliasMode owns the browser process, but it is not the external campaign
+    // NEXORA owns the browser process, but it is not the external campaign
     // client that requested it. Keep the ownership namespaces distinct so that
-    // client can identify a dead browser while AliasMode stays up.
+    // client can identify a dead browser while NEXORA stays up.
     // A forwarded external launcher marker remains in launchArgs untouched.
     // Containers with user namespaces disabled can opt out of Chromium's
     // sandbox explicitly; normal hosts keep the sandbox enabled by default.
@@ -1401,7 +1401,7 @@ const PROXY_MISMATCH_URL = "http://cloud-open.invalid/ok";
 /**
  * Local authenticated upstream used only by the compiled acceptance command.
  * It rejects every HTTPS tunnel, so the old Node TLS precheck fails, while the
- * real Chromium HTTP request succeeds through AliasMode's credential relay.
+ * real Chromium HTTP request succeeds through NEXORA's credential relay.
  */
 async function startProxyMismatchFixture(): Promise<CloudLauncherSmokeProxy> {
   const expectedAuth = `Basic ${Buffer.from("aliasmode-smoke:aliasmode-smoke").toString("base64")}`;
@@ -1849,7 +1849,7 @@ async function runWindowsWindowAcceptance(paths: StatePaths, rest: string[]): Pr
       const profileId = url.searchParams.get("profile") ?? "";
       const title = WINDOWS_ACCEPTANCE_PROFILE_IDS.includes(profileId as typeof firstId)
         ? windowsAcceptanceWindowMarker(profileId)
-        : "AliasMode window acceptance";
+        : "NEXORA window acceptance";
       return new Response(`<!doctype html><title>${title}</title><main>${url.pathname}</main>`, {
         headers: { "content-type": "text/html; charset=utf-8" },
       });
@@ -2597,7 +2597,7 @@ async function main() {
       console.error(`[aliasmode] setup failed: ${error instanceof Error ? error.message : "unknown error"}`);
       throw error;
     }
-    console.log(`AliasMode source runtime is ready. Restart AliasMode to use it:\n  bun cli.ts start --state-root ${paths.root}`);
+    console.log(`NEXORA source runtime is ready. Restart NEXORA to use it:\n  bun cli.ts start --state-root ${paths.root}`);
     return;
   }
   if (!compiled) applySourceRuntime(paths.root);
