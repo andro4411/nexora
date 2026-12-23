@@ -206,3 +206,7 @@ For product help, email [support@aliasmode.com](mailto:support@aliasmode.com). R
 NEXORA is open source under [Apache-2.0](LICENSE): this repository is the complete desktop application. The NEXORA Firefox engine is open source under MPL-2.0 in [its own repository](https://github.com/aliasmode/aliasmode-firefox). The CloakBrowser engine is a third-party component included at no extra cost under its own license, and NEXORA Cloud is an optional hosted service.
 
 Built by the [Xreacher](https://xreacher.com/) team.
+
+## Windows installer
+
+The `NEXORA Windows installer` GitHub Actions workflow builds the Windows NSIS installer and publishes it as the `NEXORA-Setup` workflow artifact.
