@@ -3264,7 +3264,7 @@ test("app mode API exposes unconfigured first launch and persists Local selectio
   expect(config).toEqual({ version: 1, mode: "unconfigured", localAnalytics: false });
   // The dashboard starts new Chrome profiles on Chromium 155 only where this computer can run it.
   expect(defaultChromiumRuntime).toBe(supportsChromium155Host(process.platform, process.arch) ? "aliasmode" : undefined);
-  // New profiles start on AliasMode Chromium on Windows and AliasMode Firefox on macOS and Linux.
+  // New profiles start on NEXORA Chromium on Windows and AliasMode Firefox on macOS and Linux.
   expect(defaultEngine).toBe(process.platform === "win32" ? "chromium" : "firefox");
   // The New profile dialog warns when a profile's operating system is not this computer's.
   expect(hostOs).toBe({ win32: "windows", darwin: "macos" }[process.platform as string] ?? "linux");
@@ -4425,7 +4425,7 @@ test("Cloud restore clears only invalid session state after an unstructured 401 
     restoreCredential() {},
     client: {
       async status() {
-        throw new CloudApiError("AliasMode Cloud /status returned non-JSON (401, text/html)", "internal_error", 401);
+        throw new CloudApiError("NEXORA Cloud /status returned non-JSON (401, text/html)", "internal_error", 401);
       },
     },
     clearDevice() { deviceClears++; },
@@ -5453,7 +5453,7 @@ test("shell-language round-trips through the server and rejects invalid tags", a
   rmSync(root, { recursive: true, force: true });
 });
 
-test("fingerprint check route opens only the AliasMode test page in a running profile", async () => {
+test("fingerprint check route opens only the NEXORA test page in a running profile", async () => {
   const s = store();
   s.recordLaunch({ profileId: "k1d0cd11", pid: 1, debugPort: 9412, ws: "ws://live-browser", startedAt: 123 });
   const opened: Array<{ ws: string; urls: string[]; replace: boolean }> = [];
