@@ -24,6 +24,7 @@ export interface PrepareWindowsBundleOptions {
   platform?: NodeJS.Platform;
   arch?: string;
   compileSidecar?: (output: string) => Promise<void>;
+  compileMcpHelper?: (output: string) => Promise<void>;
   hashFile?: (path: string) => Promise<string>;
   downloadNode?: () => Promise<Uint8Array>;
   installNode?: (playwrightRoot: string) => Promise<void>;
@@ -48,6 +49,7 @@ function expectedSha256(value: string | undefined, label: string): string {
 }
 
 export const WINDOWS_SIDECAR_TARGET = "bun-windows-x64-baseline";
+export const WINDOWS_MCP_HELPER_TARGET = "x86_64-pc-windows-msvc";
 
 /** Bundler flags of the compiled sidecar; a test bundles with them to catch startup hangs. */
 export const SIDECAR_BUILD_FLAGS = [
@@ -71,6 +73,25 @@ export async function compileSidecar(cwd: string, output: string, target = WINDO
   ], { cwd, stdout: "inherit", stderr: "inherit" });
   const code = await child.exited;
   if (code !== 0) throw new Error(`sidecar compilation exited with code ${code}`);
+}
+
+export async function compileMcpLauncher(cwd: string, output: string, target = WINDOWS_MCP_HELPER_TARGET): Promise<void> {
+  const child = Bun.spawn([
+    "cargo",
+    "build",
+    "--manifest-path",
+    join(cwd, "src-tauri", "Cargo.toml"),
+    "--release",
+    "--bin",
+    "aliasmode-mcp",
+    "--target",
+    target,
+  ], { cwd, stdout: "inherit", stderr: "inherit" });
+  const code = await child.exited;
+  if (code !== 0) throw new Error(`MCP launcher compilation exited with code ${code}`);
+  const built = join(cwd, "src-tauri", "target", target, "release", process.platform === "win32" ? "aliasmode-mcp.exe" : "aliasmode-mcp");
+  if (!statSync(built).isFile()) throw new Error("MCP launcher compiler did not create the expected Windows executable");
+  cpSync(built, output);
 }
 
 const AGENT_PACKAGE_VERSIONS: Record<string, string> = {
@@ -160,10 +181,12 @@ export async function prepareWindowsBundle(
   const staging = join(tauri, "target", "desktop-staging");
   const playwrightRoot = join(resources, "playwright");
   const sidecar = join(binaries, "aliasmode-sidecar-x86_64-pc-windows-msvc.exe");
+  const mcpHelper = join(binaries, "aliasmode-mcp-x86_64-pc-windows-msvc.exe");
 
   rmSync(staging, { recursive: true, force: true });
   rmSync(playwrightRoot, { recursive: true, force: true });
   rmSync(join(resources, "firefox"), { recursive: true, force: true });
+  rmSync(mcpHelper, { force: true });
   mkdirSync(staging, { recursive: true });
   mkdirSync(generated, { recursive: true });
   mkdirSync(binaries, { recursive: true });
@@ -171,6 +194,8 @@ export async function prepareWindowsBundle(
 
   await (options.compileSidecar ?? ((output) => compileSidecar(cwd, output)))(sidecar);
   if (!statSync(sidecar).isFile()) throw new Error("sidecar compiler did not create the expected Windows executable");
+  await (options.compileMcpHelper ?? ((output) => compileMcpLauncher(cwd, output)))(mcpHelper);
+  if (!statSync(mcpHelper).isFile()) throw new Error("MCP launcher compiler did not create the expected Windows executable");
 
   if (options.installNode) {
     await options.installNode(playwrightRoot);
