@@ -24,7 +24,8 @@
       "icons/icon.ico"
     ],
     "externalBin": [
-      "binaries/aliasmode-sidecar"
+      "binaries/aliasmode-sidecar",
+      "binaries/aliasmode-mcp"
     ],
     "resources": {
       "resources/playwright/": "playwright/"
