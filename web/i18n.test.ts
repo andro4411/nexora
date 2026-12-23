@@ -16,6 +16,7 @@ test("every Russian translation key is used by the application and keeps its pla
       "confirm.tsx", "community.tsx", "tray-panel.tsx", "tray-tabs.ts",
       "proxy-input.ts", "qr.ts", "shell-prefs.ts", "store-events.ts", "theme.ts",
       "../ui.ts", "../web.ts", "../server.ts", "../contracts/cloud-v1.ts",
+      "../launcher.ts", "../cloud-client.ts", "../agent-runner.ts",
       "../src-tauri/src/releases.rs", "../src-tauri/src/update_attempt.rs", "../src-tauri/src/sidecar.rs",
     ].map((file) => Bun.file(new URL(`./${file}`, import.meta.url)).text()),
   );
