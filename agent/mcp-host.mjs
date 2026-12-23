@@ -10,7 +10,7 @@ import {
 import { discoverRuntime } from "./runtime-client.mjs";
 import { PlaywrightToolProxy } from "./playwright-proxy.mjs";
 
-const VERSION = process.env.ALIASMODE_APP_VERSION || "0.1.0-beta.32";
+const VERSION = process.env.ALIASMODE_APP_VERSION || "0.0.2";
 const EMPTY_SCHEMA = { type: "object", properties: {}, additionalProperties: false };
 const FIREFOX_FILTERED_TOOLS = new Set(["browser_close", "browser_install", "browser_pdf_save"]);
 
@@ -71,7 +71,7 @@ const PROXY_REPLACEMENT_ROW = {
 
 function diagnose(message) {
   if (process.env.ALIASMODE_MCP_DIAGNOSTICS === "1") {
-    process.stderr.write(`[aliasmode-mcp-host] ${message}\n`);
+    process.stderr.write(`[NEXORA MCP] ${message}\n`);
   }
 }
 
@@ -431,7 +431,7 @@ export async function createAliasModeMcp(options = {}) {
       discovering = undefined;
       throw error;
     });
-  discover().catch((error) => console.error(`AliasMode MCP could not reach AliasMode: ${safeError(error)}`));
+  discover().catch((error) => console.error(`NEXORA MCP could not reach NEXORA: ${safeError(error)}`));
   const runtime = {
     call: async (method, params) => (await discover()).client.call(method, params),
     close: async () => { await discovering?.then((found) => found.client.close(), () => {}); },
