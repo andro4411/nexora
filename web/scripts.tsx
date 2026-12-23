@@ -108,7 +108,7 @@ export function ScriptAiCard({ busy, onAsk }: { busy: boolean; onAsk: (change: s
   </form>;
 }
 
-/** Marks a public script published by AliasMode. */
+/** Marks a public script published by NEXORA. */
 export function OfficialBadge() {
   const { t } = useTranslation();
   return <span className="chip official"><Glyph name="check" />{t("Official")}</span>;
@@ -344,7 +344,7 @@ export function ScriptsPage({ onViewRun, onAskAgent, profiles }: { onViewRun: ()
   };
 
   if (!desktop) {
-    return <div className="workspace scripts-page"><div className="emptystate"><b>{t("Scripts require the desktop app.")}</b><p>{t("Open AliasMode in the desktop app to manage local scripts.")}</p></div></div>;
+    return <div className="workspace scripts-page"><div className="emptystate"><b>{t("Scripts require the desktop app.")}</b><p>{t("Open NEXORA in the desktop app to manage local scripts.")}</p></div></div>;
   }
 
   const isPublished = script?.publishedRevision !== null && script?.publishedRevision !== undefined;
@@ -609,7 +609,7 @@ function SchedulesPanel({ scripts, profiles, onAskAgent }: { scripts: ScriptSumm
   const toggle = (id: string) => form && setForm({ ...form, profileIds: form.profileIds.includes(id) ? form.profileIds.filter((item) => item !== id) : [...form.profileIds, id] });
 
   return <div className="scripts-library">
-    <p className="formnote">{t("Schedules run only while AliasMode is open. A script you run by hand delays a due schedule until it finishes. A missed run happens once when AliasMode is open again.")}</p>
+    <p className="formnote">{t("Schedules run only while NEXORA is open. A script you run by hand delays a due schedule until it finishes. A missed run happens once when NEXORA is open again.")}</p>
     {error && <div className="modal-err" role="alert">{error}</div>}
     <div className="script-actions"><button className="btn primary" type="button" disabled={busy || !!form} onClick={() => { setError(null); setForm(NEW_SCHEDULE); }}>{t("New schedule")}</button></div>
     {form && <section className="settings-card script-detail">
