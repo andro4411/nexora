@@ -70,14 +70,14 @@ jobs:
           if python3 -m venv "$venv" &&
             "$venv/bin/pip" install --quiet --require-hashes --only-binary :all: -r src-tauri/macos/dmg-requirements.txt &&
             "$venv/bin/dmgbuild" -s src-tauri/macos/dmg-settings.py \
-              -D app="$BUNDLE/macos/AliasMode.app" -D background=src-tauri/macos/dmg-background.png \
+              -D app="$BUNDLE/macos/NEXORA.app" -D background=src-tauri/macos/dmg-background.png \
               AliasMode "$dmg"; then
             echo "dmgbuild made the styled disk image"
           else
             echo "::warning::dmgbuild failed; making a plain disk image"
             stage="$RUNNER_TEMP/dmg-stage"
             mkdir -p "$stage"
-            ditto "$BUNDLE/macos/AliasMode.app" "$stage/AliasMode.app"
+            ditto "$BUNDLE/macos/NEXORA.app" "$stage/NEXORA.app"
             ln -s /Applications "$stage/Applications"
             for attempt in 1 2 3; do
               hdiutil create -volname AliasMode -srcfolder "$stage" -fs HFS+ -format UDZO -ov "$dmg" && break
@@ -90,7 +90,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          app="$BUNDLE/macos/AliasMode.app"
+          app="$BUNDLE/macos/NEXORA.app"
           ls -la "$app/Contents/MacOS" "$app/Contents/Resources"
           for file in aliasmode aliasmode-sidecar aliasmode-mcp; do
             test -x "$app/Contents/MacOS/$file"
@@ -99,7 +99,7 @@ jobs:
           # Python scripts download their runtime on first use; the app carries no Python.
           test ! -e "$app/Contents/Resources/playwright/python"
           codesign --verify --deep --strict --verbose=2 "$app"
-          codesign --verify --deep --strict --verbose=2 "$app/Contents/Resources/firefox/AliasMode.app"
+          codesign --verify --deep --strict --verbose=2 "$app/Contents/Resources/firefox/NEXORA.app"
           codesign --display --verbose=2 "$app" 2>&1 | grep -E "Signature|flags|Identifier"
           # An ad-hoc signature has no notarization, so Gatekeeper is expected to reject it.
           spctl --assess --type execute -vv "$app" || true
@@ -112,7 +112,7 @@ jobs:
           files="$RUNNER_TEMP/release/v$version"
           mkdir -p "$files"
           cp "$BUNDLE/dmg/NEXORA_${version}_${ARCH}.dmg" "$files/"
-          tar -czf "$files/NEXORA_${version}_${ARCH}.app.tar.gz" -C "$BUNDLE/macos" AliasMode.app
+          tar -czf "$files/NEXORA_${version}_${ARCH}.app.tar.gz" -C "$BUNDLE/macos" NEXORA.app
           (cd "$files" && shasum -a 256 "NEXORA_${version}_${ARCH}.app.tar.gz" "NEXORA_${version}_${ARCH}.dmg" > SHA256SUMS-macos.txt)
           cat "$files/SHA256SUMS-macos.txt"
           echo "version=$version" >> "$GITHUB_OUTPUT"
@@ -143,7 +143,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          app="/Applications/AliasMode.app"
+          app="/Applications/NEXORA.app"
           mkdir -p "$RUNNER_TEMP/evidence"
           data="$HOME/Library/Application Support/com.aliasmode.desktop"
           mkdir -p "$data"
@@ -464,7 +464,7 @@ jobs:
           jq -n --arg pubkey "$(cat "$work/update.key.pub")" '{plugins: {updater: {pubkey: $pubkey}}}' > "$work/test-key.json"
           bun run desktop:prepare:macos
           bunx tauri build --bundles app --config "$work/test-key.json"
-          ditto "$BUNDLE/macos/AliasMode.app" /Applications/AliasMode.app
+          ditto "$BUNDLE/macos/NEXORA.app" /Applications/AliasMode.app
       - name: Build and sign the successor version
         shell: bash
         run: |
@@ -483,9 +483,9 @@ jobs:
           bun run desktop:prepare:macos
           bunx tauri build --bundles app --config "$work/test-key.json"
           archive="NEXORA_${successor}_${ARCH}.app.tar.gz"
-          tar -czf "$work/$archive" -C "$BUNDLE/macos" AliasMode.app
+          tar -czf "$work/$archive" -C "$BUNDLE/macos" NEXORA.app
           TAURI_SIGNING_PRIVATE_KEY="$(cat "$work/update.key")" TAURI_SIGNING_PRIVATE_KEY_PASSWORD="" bunx tauri signer sign "$work/$archive" > /dev/null
-          url="https://github.com/aliasmode/aliasmode/releases/download/v$successor/$archive"
+          url="https://github.com/andro4411/nexora/releases/download/v$successor/$archive"
           jq -n --arg version "$successor" --arg url "$url" --arg signature "$(cat "$work/$archive.sig")" --arg target "$UPDATE_TARGET" \
             '{version: $version, platforms: {($target): {url: $url, signature: $signature}}}' > "$work/$FEED"
           {
@@ -508,8 +508,8 @@ jobs:
             candidateVersion: $version,
             manifestName: $feed,
             installerName: $archive,
-            manifestUrl: "https://github.com/aliasmode/aliasmode/releases/download/v\($version)/\($feed)",
-            installerUrl: "https://github.com/aliasmode/aliasmode/releases/download/v\($version)/\($archive)",
+            manifestUrl: "https://github.com/andro4411/nexora/releases/download/v\($version)/\($feed)",
+            installerUrl: "https://github.com/andro4411/nexora/releases/download/v\($version)/\($archive)",
             manifestPath: "\($work)/\($feed)",
             installerPath: "\($work)/\($archive)",
             certificatePath: "\($work)/leaf.pem",
@@ -522,7 +522,7 @@ jobs:
           sudo killall -HUP mDNSResponder || true
           sudo -b "$(command -v node)" "$GITHUB_WORKSPACE/scripts/windows-updater-https-fixture.mjs" "$work/fixture.json"
           for attempt in $(seq 1 30); do [[ -f fixture-state.json ]] && break; sleep 1; done
-          curl --fail --silent --show-error --cacert ca.pem "https://api.github.com/repos/aliasmode/aliasmode/releases?per_page=10" | jq -e --arg tag "v$SUCCESSOR" '.[0].tag_name == $tag'
+          curl --fail --silent --show-error --cacert ca.pem "https://api.github.com/repos/andro4411/nexora/releases?per_page=10" | jq -e --arg tag "v$SUCCESSOR" '.[0].tag_name == $tag'
       - name: Update through the dashboard and verify the relaunched app
         timeout-minutes: 15
         shell: bash
@@ -530,7 +530,7 @@ jobs:
           set -euo pipefail
           work="$RUNNER_TEMP/update"
           mkdir -p "$RUNNER_TEMP/update-evidence"
-          app="/Applications/AliasMode.app"
+          app="/Applications/NEXORA.app"
           helper="$app/Contents/MacOS/aliasmode-mcp"
           data="$HOME/Library/Application Support/com.aliasmode.desktop"
           mkdir -p "$data"
