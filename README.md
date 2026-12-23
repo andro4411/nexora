@@ -11,7 +11,7 @@ Russian version: [Русский](README.ru.md)
 - **Is NEXORA open source?** Yes, from engine to app. This repository is the complete desktop application — dashboard, local runtime, Local API, and MCP server — under Apache-2.0. NEXORA Cloud is an optional hosted account and workspace service; browser profiles are not synchronized.
 - **Which browser engine does it use?** NEXORA uses Chromium only. New profiles, imported profiles, and browser launches use Chromium. The app can manage a supported local Chromium runtime such as CloakBrowser; it does not install or bundle Firefox.
 - **Is NEXORA a CloakBrowser wrapper?** No. NEXORA adds fingerprint profiles, per-profile proxies, Scripts, Trash, bulk Proxy Tools, local profile storage, the NEXORA Local API (AdsPower-compatible), Playwright over CDP, and MCP servers for AI agents. Chromium is the only supported browser engine.
-- **Does data stay local?** Yes. Profile records and browser data stay on this computer in both modes. Cloud mode enables optional account, workspace, support, store and Remote MCP services without uploading profiles.
+- **Does data stay local?** Yes. Profile records and browser data stay on this computer in both modes. Cloud mode enables optional account, workspace, store and Remote MCP services without uploading profiles.
 - **Where do I get proxies?** Use any HTTP or SOCKS5 proxy. NobleProxy supports NEXORA and its users: NEXORA users pay 40% less for dedicated static residential proxies at [nobleproxy.com](https://nobleproxy.com/t/aliasmode?src=readme).
 - **Who makes NEXORA?** The [Xreacher](https://xreacher.com/) team builds and maintains NEXORA. Xreacher is a cold outreach tool that sends automated DM campaigns from your own X (Twitter), LinkedIn, and Telegram accounts.
 - **What does it cost?** Nothing. Every feature is free, including the profile manager and automation features. No separate purchase, subscription, or account is required.
@@ -19,7 +19,7 @@ Russian version: [Русский](README.ru.md)
 ## Modes
 
 - **NEXORA Local:** no account and no NEXORA Cloud connection. Profiles stay on the computer.
-- **NEXORA Cloud:** verified accounts and optional workspace, support, store and Remote MCP services. Profiles and browser data remain local; there is no profile synchronization.
+- **NEXORA Cloud:** verified accounts and optional workspace, store and Remote MCP services. Profiles and browser data remain local; there is no profile synchronization.
 
 Browser cache, history, downloads, and temporary files remain local in both modes.
 
