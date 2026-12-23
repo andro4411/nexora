@@ -46,7 +46,7 @@ checks = {
     "web/app.tsx": [
         "const isCloudProfileMode = false;",
         'credential_delete", { key: "queue_encryption_key" }',
-        "Your profiles and browser data remain on this computer.",
+        "No account · profile data stays on this computer",
     ],
     "new-identity.ts": [
         "Profile data and browser sessions",
