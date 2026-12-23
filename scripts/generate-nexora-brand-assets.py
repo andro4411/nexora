@@ -93,7 +93,7 @@ def header():
     im.paste(mk.convert("RGB"),(3,5),mk.getchannel("A"))
     d=ImageDraw.Draw(im); d.text((54,18),"NEXORA",font=font(18,True),fill=(240,247,255))
     d.line((0,56,149,56),fill=(53,105,255),width=1)
-    return im.convert("P",palette=Image.Palette.ADAPTIVE,colors=256)
+    return im.convert("RGB")
 
 def sidebar():
     im=Image.new("RGBA",(164,314),(4,8,23,255))
@@ -107,7 +107,7 @@ def sidebar():
     d.line((23,260,141,260),fill=(38,126,255,220),width=1)
     d.line((23,260,76,260),fill=(19,230,237,255),width=1)
     d.line((76,260,141,260),fill=(155,62,255,255),width=1)
-    return im.convert("RGB").convert("P",palette=Image.Palette.ADAPTIVE,colors=256)
+    return im.convert("RGB")
 
 def dmg(size):
     w,h=size
