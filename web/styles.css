@@ -699,8 +699,6 @@ button.newgroup:disabled { color: var(--faint); background: none; }
 .sidefoot { display: flex; flex-direction: column; gap: 1px; padding: 8px 0 0; margin-top: 8px; border-top: 1px solid var(--line); }
 
 /* Help menu: fixed so the sidebar's overflow cannot clip it; it opens upward from the footer. */
-.helpwrap { position: relative; }
-.sidebar.collapsed .helpwrap .navitem[aria-expanded="true"]::after { display: none; }
 
 /* The site's footer wordmark, scaled to the rail: brand blue clipped to the
    glyphs. The gradient bottoms out well above zero — fading it to nothing made
