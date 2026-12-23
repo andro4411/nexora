@@ -5,8 +5,6 @@ import { type CSSProperties, Fragment as KeyedFragment, useCallback, useEffect, 
 import { createRoot } from "react-dom/client";
 import "./styles.css";
 import "./proxies.css";
-import "./community.css";
-import { TelegramPrompt, useTelegramPrompt } from "./community.tsx";
 import { ProxiesPage, proxyProblemCount, proxyRequest, useProxyAutoCheck, type ProxyFilter } from "./proxies.tsx";
 import type { ProxyHealth, SavedProxyView } from "../proxy-tools-types.ts";
 import { readPref, writePref } from "./shell-prefs.ts";
@@ -1597,7 +1595,6 @@ function App() {
   const storeSells = !!storeSnapshot && storeSnapshot.wallet.proxyStoreMode !== "link";
   useStoreEvents(storeSells);
   // The invitation to the Telegram group, once the workspace is on screen.
-  const telegramPrompt = useTelegramPrompt(!!appMode && workspaceReady && !restartRequired && loaded);
   const openCountedProfile = async (id: string) => {
     const result = await openProfile(id);
     return result;
@@ -4050,7 +4047,6 @@ function App() {
         <TrashPage key={`trash:${appMode?.mode}:${cloudAuth?.user?.id ?? ""}:${cloudAuth?.workspace?.id ?? ""}`}
           active={view === "trash"} onChanged={load} folderTree={folders} />
       </>}
-      {telegramPrompt.visible && <TelegramPrompt href="https://t.me/aliasmode" markPath="M23.91 3.79 20.3 20.84c-.25 1.21-.98 1.5-1.99.93l-5.49-4.05-2.65 2.55c-.3.3-.55.55-1.12.55l.4-5.63 10.24-9.25c.45-.4-.1-.62-.69-.22L6.44 13.09.2 11.14c-1.36-.42-1.38-1.36.28-2.01L22.17 1.8c1.13-.42 2.12.26 1.74 1.99Z" onJoin={telegramPrompt.join} onDismiss={telegramPrompt.dismiss} />}
       {view === "profiles" ? (
       <div className="workspace">
         {showImportOffer && profilesWithoutProxy > 0 && (
@@ -5248,7 +5244,7 @@ function App() {
                   {!outreachOfferDismissed && ["x.com", "linkedin.com", "telegram.org"].includes(editForm.platform ?? "") && (
                     <div className="outreach-offer hint">
                       <span>{t("Need outreach campaigns?")}</span>
-                      <a href="https://xreacher.com/?utm_source=aliasmode&utm_medium=app&utm_campaign=outreach&utm_content=profile-editor" target="_blank" rel="noreferrer">{t("Run outreach with Xreacher ↗")}</a>
+                      <a href="https://xreacher.com/?utm_source=nexora&utm_medium=app&utm_campaign=outreach&utm_content=profile-editor" target="_blank" rel="noreferrer">{t("Run outreach with Xreacher ↗")}</a>
                       <button type="button" className="btn xs ghost" aria-label={t("Dismiss Xreacher offer")} onClick={() => {
                         setOutreachOfferDismissed(true);
                         writeSetting("aliasmode.offers.xreacherDismissed", "1");
@@ -5535,10 +5531,10 @@ function App() {
               </p>
             </div>
             <div className="modal-foot">
-              <button className="tlink" onClick={() => downloadText("aliasmode-template.csv", CSV_TEMPLATE, "text/csv")}>
+              <button className="tlink" onClick={() => downloadText("nexora-template.csv", CSV_TEMPLATE, "text/csv")}>
                 <Icon name="export" className="sm" />{t("CSV template")}
               </button>
-              <button className="tlink" onClick={() => downloadText("aliasmode-example.txt", TXT_EXAMPLE, "text/plain")}>
+              <button className="tlink" onClick={() => downloadText("nexora-example.txt", TXT_EXAMPLE, "text/plain")}>
                 <Icon name="export" className="sm" />{t(".txt example")}
               </button>
               <span className="spacer" />
@@ -5581,7 +5577,7 @@ function App() {
                   <span className="hint">{t("Tip: select profiles first, then export here to get an editable file.")}</span>
                 )}
                 <span className="grow" />
-                <button className="tlink" onClick={() => downloadText("aliasmode-update-template.csv", UPDATE_TEMPLATE_CSV, "text/csv")}><Icon name="export" className="sm" />{t("example sheet")}</button>
+                <button className="tlink" onClick={() => downloadText("nexora-update-template.csv", UPDATE_TEMPLATE_CSV, "text/csv")}><Icon name="export" className="sm" />{t("example sheet")}</button>
               </div>
               <div
                 className={`bulkdrop${updateOver ? " over" : ""}`}
