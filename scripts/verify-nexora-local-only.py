@@ -13,6 +13,10 @@ def read(name: str) -> str:
     return path.read_text(encoding="utf-8")
 
 checks = {
+    "app-config.ts": [
+        'mode: "local",',
+        'saved.mode !== "local" || Object.hasOwn(saved, "cloudUrl")',
+    ],
     "paths.ts": [
         "void cloud;\n  return local;",
         "for (const path of [paths.root, paths.profiles, paths.extensions, paths.inbox, paths.reports, paths.browser])",
@@ -49,12 +53,12 @@ checks = {
         "remain local to this computer.",
     ],
     "README.md": [
-        "browser profiles are not synchronized",
-        "in both Local and Cloud account modes",
+        "Profile records, browser data, cookies, sessions, extensions and settings remain on this computer",
+        "No account sign-in, Cloud workspace, profile upload or cross-device profile synchronization is required",
     ],
     "README.ru.md": [
-        "профили и данные браузера хранятся на компьютере",
-        "синхронизации профилей между устройствами нет",
+        "записи профилей, данные браузера, cookies, сессии, расширения и настройки хранятся на этом компьютере",
+        "синхронизация между устройствами не требуются",
     ],
     "docs/public/local-api.openapi.json": [
         "does not reset or delete data on other devices",
@@ -89,4 +93,4 @@ if missing:
         print(f" - {item}".encode("ascii", "backslashreplace").decode("ascii"))
     sys.exit(1)
 
-print(f"Verified {len(checks)} source/document groups: profile records, browser data and sessions stay local; Cloud does not create or use a profile-sync queue.")
+print(f"Verified {len(checks)} source/document groups: the app starts in Local workspace, migrates saved Cloud settings, and keeps profile records and browser data on this computer.")
