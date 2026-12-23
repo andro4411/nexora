@@ -154,7 +154,7 @@ const ALIAS_TOOLS = [
   },
   {
     name: "aliasmode_profile_update",
-    description: "Edit a closed NEXORA profile by ID. Cloud profiles need expectedVersion from aliasmode_profiles_list. Only supplied fields change; empty strings clear fields. Sessions and cookies are preserved. Returns confirmation, not credentials.",
+    description: "Edit a closed NEXORA profile by ID. Pass expectedVersion from aliasmode_profiles_list to ensure the profile has not changed since it was read. Only supplied fields change; empty strings clear fields. Sessions and cookies are preserved. Returns confirmation, not credentials.",
     annotations: toolAnnotations("Edit an NEXORA profile", { destructive: true }),
     inputSchema: {
       type: "object",
