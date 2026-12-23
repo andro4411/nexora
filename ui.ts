@@ -63,7 +63,6 @@ import { readdirSync, readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { validAgentAuthorization } from "./agent-control.ts";
 import { ScriptError, prefetchPythonFor, type ScriptLibrary, type ScriptSupervisor } from "./scripts.ts";
 import type { Scheduler } from "./scheduler.ts";
-import { AgentError, type AgentRunner } from "./agent-runner.ts";
 import type { PythonRuntime } from "./python-runtime.ts";
 import { runtimeDownloads } from "./runtime-download.ts";
 import { newIdentityErrorStatus, startNewIdentity } from "./new-identity.ts";
@@ -600,8 +599,6 @@ function legalAcceptanceIsCurrent(legal: {
 
 export interface UiRuntimeOptions {
   scripts?: { library: ScriptLibrary; runner: ScriptSupervisor; scheduler?: Scheduler; nonce: string; python?: PythonRuntime };
-  /** The in-app AI agent; desktop only, authorized like scripts. */
-  agent?: AgentRunner;
   appConfig?: AppConfigStore;
   paths?: StatePaths;
   defaultCloudUrl?: string;
@@ -761,204 +758,6 @@ export async function handleUiRequest(
     }
   }
 
-  if (pathname === "/ui/api/agent" || pathname.startsWith("/ui/api/agent/")) {
-    const agent = options.agent;
-    if (!agent) return noStoreJson({ ok: false, error: "The agent is unavailable" }, 503);
-    // The desktop window holds the script capability; a source checkout has none and relies on loopback and same-origin.
-    if (options.scripts && !validAgentAuthorization(req.headers.get("authorization"), options.scripts.nonce)) {
-      return noStoreJson({ ok: false, error: "Agent authorization failed" }, 401);
-    }
-    const origin = req.headers.get("origin");
-    if (origin && origin !== new URL(req.url).origin) return noStoreJson({ ok: false, error: "Cross-origin requests are forbidden" }, 403);
-    if (req.method !== "GET") {
-      const rejected = rejectUntrustedJsonMutation(req);
-      if (rejected) return rejected;
-    }
-    try {
-      if (pathname === "/ui/api/agent" && req.method === "GET") {
-        return noStoreJson({ ok: true, settings: agent.settingsView(), conversations: agent.list() });
-      }
-      if (pathname === "/ui/api/agent/usage" && req.method === "GET") {
-        const cloud = options.cloudBrowser ? options.cloudConnection?.client : undefined;
-        if (!cloud) return noStoreJson({ ok: true, usage: null });
-        try {
-          return noStoreJson({ ok: true, usage: await cloud.aiUsage() });
-        } catch (error) {
-          // An older Cloud has no AI route yet.
-          if (error instanceof CloudApiError && error.status === 404) return noStoreJson({ ok: true, usage: null });
-          throw error;
-        }
-      }
-      if (pathname === "/ui/api/agent/settings" && req.method === "POST") {
-        return noStoreJson({ ok: true, settings: agent.saveSettings(await req.json()) });
-      }
-      if (pathname === "/ui/api/agent/conversations" && req.method === "POST") {
-        return noStoreJson({ ok: true, conversation: agent.start((await req.json())?.prompt) });
-      }
-      const match = pathname.match(/^\/ui\/api\/agent\/conversations\/([^/]+)(?:\/(messages|resume|stop))?$/);
-      if (match) {
-        const id = decodeURIComponent(match[1]!);
-        const action = match[2];
-        if (!action && req.method === "GET") return noStoreJson({ ok: true, conversation: agent.get(id) });
-        if (!action && req.method === "DELETE") {
-          await agent.remove(id);
-          return noStoreJson({ ok: true });
-        }
-        if (action === "messages" && req.method === "POST") {
-          return noStoreJson({ ok: true, conversation: agent.send(id, (await req.json())?.prompt) });
-        }
-        if (action === "resume" && req.method === "POST") return noStoreJson({ ok: true, conversation: agent.resume(id) });
-        if (action === "stop" && req.method === "POST") return noStoreJson({ ok: true, conversation: await agent.stop(id) });
-      }
-      return noStoreJson({ ok: false, error: "Unknown agent operation" }, 404);
-    } catch (error) {
-      const status = error instanceof AgentError || error instanceof CloudApiError ? error.status
-        : error instanceof CloudRequestError ? 502 : error instanceof SyntaxError || error instanceof URIError ? 400 : 500;
-      return noStoreJson({ ok: false, error: error instanceof SyntaxError ? "Invalid JSON request" : msg(error) }, status);
-    }
-  }
-
-  // Dependency-free readiness probe for the Windows updater. Unlike the
-  // profile roster it does not touch CDP, the process scanner, SQLite rows, or
-  // the remote hub, so an upstream outage cannot masquerade as a failed update.
-  if (pathname === "/ui/api/health" && req.method === "GET") {
-    const logDir = options.paths ? join(options.paths.root, "logs") : undefined;
-    return Response.json(options.health
-      ? { ok: true, ...options.health, ...(logDir ? { logDir } : {}) }
-      : { ok: true, version: await appVersion(), root: APPLICATION_ROOT, ...(logDir ? { logDir } : {}) });
-  }
-
-  // Warning only: under storage pressure both engines evict saved site data.
-  if (pathname === "/ui/api/disk-space" && req.method === "GET") {
-    const freeBytes = launcher.dataDriveFreeBytes();
-    return noStoreJson({ ok: true, freeBytes, low: freeBytes !== null && freeBytes < LOW_DISK_SPACE_BYTES });
-  }
-
-  if (pathname === "/ui/api/logs" && req.method === "GET") {
-    if (!options.paths) return Response.json({ ok: false, error: "logs are unavailable" }, { status: 503 });
-    try {
-      const dir = join(options.paths.root, "logs");
-      const name = readdirSync(dir).filter((f) => /^aliasmode-\d{4}-\d{2}-\d{2}\.log$/.test(f)).sort().pop();
-      if (!name) return Response.json({ ok: false, error: "no log file yet" });
-      const content = readFileSync(join(dir, name), "utf8");
-      return Response.json({ ok: true, file: name, content: content.slice(-64 * 1024) });
-    } catch {
-      return Response.json({ ok: false, error: "log file could not be read" });
-    }
-  }
-
-  if (pathname === "/ui/api/app-mode" && req.method === "GET") {
-    const config = options.appConfig?.read() ?? { version: 1 as const, mode: "local" as const, localAnalytics: false };
-    return Response.json({
-      ...config,
-      ...(remote ? { legacyRemote: true } : {}),
-      ...(options.runtimeMode ? { restartRequired: config.mode !== options.runtimeMode } : {}),
-      ...(hostChromiumRuntime() ? { chromiumRuntime: hostChromiumRuntime() } : {}),
-      ...(!remote && supportsChromium155Host(process.platform, process.arch) ? { defaultChromiumRuntime: "aliasmode" } : {}),
-      ...(!remote ? { defaultEngine: defaultProfileEngine(), hostOs: hostPlatformOs() } : {}),
-    });
-  }
-
-  if (pathname === "/ui/api/shell-language" && req.method === "GET") {
-    return noStoreJson({ language: readShellLanguage(options.paths) });
-  }
-
-  if (pathname === "/ui/api/shell-language" && req.method === "POST") {
-    const body = (await req.json().catch(() => ({}))) as { language?: unknown };
-    const language = typeof body.language === "string" && SHELL_LANGUAGE_PATTERN.test(body.language)
-      ? body.language
-      : "en-US";
-    try {
-      writeShellLanguage(options.paths, language);
-    } catch {
-      return noStoreJson({ ok: false, error: "Could not save language preference" }, 500);
-    }
-    return noStoreJson({ ok: true, language });
-  }
-
-  if (pathname === "/ui/api/cloud-events" && req.method === "GET") {
-    return Response.json(
-      { events: normalizeCloudDiagnostics(options.cloudBrowser?.diagnostics?.() ?? []) },
-      { headers: { "Cache-Control": "no-store" } },
-    );
-  }
-
-  // Browser runtimes downloading now, so the dashboard can show their progress.
-  if (pathname === "/ui/api/runtime-downloads" && req.method === "GET") {
-    return noStoreJson({ downloads: runtimeDownloads() });
-  }
-
-  if (pathname === "/ui/api/proxy/check" && req.method === "POST") {
-    const rejected = rejectUntrustedJsonMutation(req);
-    if (rejected) {
-      rejected.headers.set("Cache-Control", "no-store");
-      return rejected;
-    }
-    let proxy: ProxySpec;
-    try {
-      const body = await req.json() as { proxy?: unknown };
-      if (!body || typeof body !== "object" || !body.proxy || typeof body.proxy !== "object" || Array.isArray(body.proxy)) {
-        throw new Error("invalid proxy input");
-      }
-      const normalized = normalizeProxySpec(body.proxy as ProxyInput);
-      if (!normalized || (normalized.type !== "http" && normalized.type !== "socks5")) {
-        throw new Error("unsupported proxy input");
-      }
-      proxy = normalized;
-    } catch {
-      return noStoreJson({ ok: false, error: "Invalid proxy settings" }, 400);
-    }
-    try {
-      const result = await (options.proxyCheck ?? runProxyCheck)(proxy);
-      return noStoreJson({ ok: true, ...proxyCheckView(result) });
-    } catch {
-      return noStoreJson({ ok: false, error: "Proxy check failed" }, 500);
-    }
-  }
-
-  if (pathname === "/ui/api/app-mode" && req.method === "POST") {
-    if (!options.appConfig) return Response.json({ ok: false, error: "app configuration is unavailable" }, { status: 503 });
-    const rejected = rejectUntrustedJsonMutation(req);
-    if (rejected) return rejected;
-    try {
-      const body = await req.json() as { mode?: unknown };
-      if (body.mode !== "local" && body.mode !== "cloud") {
-        return Response.json({ ok: false, error: "mode must be local or cloud" }, { status: 400 });
-      }
-      const cloudUrl = options.defaultCloudUrl;
-      if (body.mode === "cloud" && !cloudUrl) {
-        return Response.json(
-          { ok: false, error: "NEXORA Cloud is not configured in this build" },
-          { status: 503 },
-        );
-      }
-      const config = options.appConfig.setMode(body.mode, cloudUrl);
-      return Response.json({
-        ok: true,
-        config,
-        restartRequired: options.runtimeMode ? config.mode !== options.runtimeMode : true,
-      });
-    } catch (error) {
-      return Response.json({ ok: false, error: msg(error) }, { status: 400 });
-    }
-  }
-
-  if (pathname === "/ui/api/cloud-auth" && req.method === "GET") {
-    if (!options.cloudAuth) {
-      return Response.json({ ok: false, error: "NEXORA Cloud authentication is unavailable" }, { status: 503 });
-    }
-    const state = options.cloudAuth.state();
-    if (!state.authenticated || !options.cloudConnection?.accountId()) {
-      return Response.json({ ok: true, ...state });
-    }
-    try {
-      const status = await options.cloudConnection.client.status();
-      return Response.json({ ok: true, ...state, workspace: status.workspace, legal: status.legal });
-    } catch (error) {
-      return Response.json({ ok: false, error: msg(error) }, { status: 400 });
-    }
-  }
-
   if (pathname.startsWith("/ui/api/cloud-auth/") && req.method === "POST") {
     if (!options.cloudAuth) {
       return Response.json({ ok: false, error: "NEXORA Cloud authentication is unavailable" }, { status: 503 });
@@ -969,7 +768,6 @@ export async function handleUiRequest(
       pathname === "/ui/api/cloud-auth/forget";
     const finishAccountExit = exitsAccount ? options.cloudAuth.beginExit() : undefined;
     const resumeScripts = exitsAccount ? options.scripts?.runner.pause() : undefined;
-    const resumeAgent = exitsAccount ? options.agent?.pause() : undefined;
     const authTransition = exitsAccount ? undefined : await options.cloudAuth.acquireTransition();
     const transitionCurrent = () => !authTransition || options.cloudAuth!.isTransitionCurrent(authTransition);
     try {
@@ -987,7 +785,6 @@ export async function handleUiRequest(
         code?: unknown;
       };
       if (exitsAccount) await options.scripts?.runner.stop();
-      if (exitsAccount) await options.agent?.stopAll();
       if (pathname === "/ui/api/cloud-auth/signup") {
         if (typeof body.email !== "string" || typeof body.password !== "string") {
           return Response.json({ ok: false, error: "email and password are required" }, { status: 400 });
@@ -1234,7 +1031,6 @@ export async function handleUiRequest(
       authTransition?.release();
       finishAccountExit?.();
       resumeScripts?.();
-      resumeAgent?.();
     }
   }
 
