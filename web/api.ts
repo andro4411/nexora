@@ -2,11 +2,6 @@
 
 import type {
   AiUsageResponse,
-  CreateSupportRequest,
-  CreateSupportResponse,
-  Supporter,
-  SupportTier,
-  UpdateSupportProfileRequest,
   PublishScriptInput,
   PublishedScript,
   PublishedScriptSummary,
@@ -18,7 +13,6 @@ import type { ScriptRun } from "../scripts.ts";
 import type { ScheduleJob, ScheduleState } from "../scheduler.ts";
 import type { AgentConversation, AgentConversationSummary, AgentMessage, AgentSettingsView } from "../agent-runner.ts";
 import type { PythonRuntimeStatus } from "../python-runtime.ts";
-import type { ServicesResult } from "../services-directory.ts";
 import type { RuntimeDownload } from "../runtime-download.ts";
 import type { FolderInfo } from "../folders.ts";
 import {
@@ -123,8 +117,6 @@ export interface AppModeConfig {
   mode: "unconfigured" | "local" | "cloud";
   cloudUrl?: string;
   localAnalytics: boolean;
-  /** The user hid the Services page from the sidebar. */
-  servicesHidden?: boolean;
   restartRequired?: boolean;
   legacyRemote?: boolean;
   /** Set when this host runs every Chromium profile on one runtime, so there is no version to choose. */
@@ -142,7 +134,7 @@ export async function fetchAppMode(): Promise<AppModeConfig> {
   const response = await fetch(path);
   const body = await apiJson(response, path);
   if (body.mode !== "unconfigured" && body.mode !== "local" && body.mode !== "cloud") {
-    throw new Error(body.error || "AliasMode returned an invalid application mode");
+    throw new Error(body.error || "NEXORA returned an invalid application mode");
   }
   return body as AppModeConfig;
 }
@@ -168,25 +160,6 @@ export async function saveShellLanguage(language: string): Promise<void> {
   if (!response.ok || body.ok !== true) throw new Error(body.error || "Could not save language preference");
 }
 
-export async function fetchServices(): Promise<ServicesResult> {
-  const path = "/ui/api/services";
-  const response = await fetch(path, { cache: "no-store" });
-  const body = await apiJson(response, path);
-  if (!Array.isArray(body.services)) throw new Error(body.error || "The services list could not be loaded");
-  return body as ServicesResult;
-}
-
-export async function saveServicesHidden(hidden: boolean): Promise<void> {
-  const path = "/ui/api/services/visibility";
-  const response = await fetch(path, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ hidden }),
-  });
-  const body = await apiJson(response, path);
-  if (!response.ok || body.ok !== true) throw new Error(body.error || "Could not save the Services setting");
-}
-
 export async function selectAppMode(mode: "local" | "cloud"): Promise<any> {
   const path = "/ui/api/app-mode";
   const response = await fetch(path, {
@@ -195,7 +168,7 @@ export async function selectAppMode(mode: "local" | "cloud"): Promise<any> {
     body: JSON.stringify({ mode }),
   });
   const body = await apiJson(response, path);
-  if (!response.ok || body.ok !== true) throw new Error(body.error || "Could not save AliasMode mode");
+  if (!response.ok || body.ok !== true) throw new Error(body.error || "Could not save NEXORA mode");
   return body;
 }
 
@@ -431,56 +404,6 @@ export async function cloudWorkspaceAction(action: string, input: Record<string,
   return body;
 }
 
-/** `available: false`: this AliasMode Cloud has no support yet. */
-export type SupportStatus =
-  | { available: false }
-  | { available: true; tiers: SupportTier[]; supporter: Supporter | null; canMonthly: boolean };
-
-/** A failed support request: the Cloud error code (for example `insufficient_balance`) and the HTTP status. */
-export class SupportRequestError extends Error {
-  constructor(message: string, readonly code: string | undefined, readonly status: number) { super(message); }
-}
-
-async function supportRequest(path: string, init?: RequestInit): Promise<any> {
-  let response: Response;
-  try {
-    response = await fetch(path, init ?? { cache: "no-store" });
-  } catch {
-    throw new SupportRequestError("AliasMode Cloud could not be reached", "network", 0);
-  }
-  let body: any = null;
-  try { body = await response.json(); } catch {}
-  if (!response.ok || body?.ok !== true) throw new SupportRequestError(body?.error || "Support request failed", body?.code, response.status);
-  return body;
-}
-
-export async function fetchSupport(): Promise<SupportStatus> {
-  const body = await supportRequest("/ui/api/cloud-support");
-  if (body.available !== true || !Array.isArray(body.tiers)) return { available: false };
-  return { available: true, tiers: body.tiers, supporter: body.supporter ?? null, canMonthly: body.canMonthly === true };
-}
-
-export async function createSupport(request: CreateSupportRequest): Promise<CreateSupportResponse> {
-  return supportRequest("/ui/api/cloud-support", {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(request),
-  });
-}
-
-export async function updateSupportProfile(fields: UpdateSupportProfileRequest): Promise<Supporter> {
-  const body = await supportRequest("/ui/api/cloud-support/profile", {
-    method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(fields),
-  });
-  return body.supporter;
-}
-
-/** Cancels monthly support; the perks stay until they lapse. */
-export async function cancelSupportMonthly(): Promise<Supporter> {
-  const body = await supportRequest("/ui/api/cloud-support/monthly", {
-    method: "DELETE", headers: { "Content-Type": "application/json" }, body: "{}",
-  });
-  return body.supporter;
-}
-
 export async function fetchLogs(): Promise<{ file: string; content: string }> {
   const path = "/ui/api/logs";
   const response = await fetch(path);
@@ -493,7 +416,7 @@ export async function fetchHealth(): Promise<HealthResult> {
   const path = "/ui/api/health";
   const response = await fetch(path);
   const body = await apiJson(response, path);
-  if (body.ok !== true) throw new Error(body.error || "AliasMode health check failed");
+  if (body.ok !== true) throw new Error(body.error || "NEXORA health check failed");
   return { ok: true, version: String(body.version ?? "unknown"), root: String(body.root ?? ""), ...(typeof body.logDir === "string" ? { logDir: body.logDir } : {}) };
 }
 
@@ -514,10 +437,10 @@ async function apiJson(response: Response, path: string): Promise<any> {
   } catch {
     const contentType = response.headers.get("content-type") || "unknown content type";
     const guidance = response.status >= 500
-      ? "The local server failed before it could return JSON; check aliasmode.log, restart AliasMode, then reload this page."
-      : "The dashboard and local server may be on different versions; stop AliasMode, update it, restart it, then reload this page.";
+      ? "The local server failed before it could return JSON; check aliasmode.log, restart NEXORA, then reload this page."
+      : "The dashboard and local server may be on different versions; stop NEXORA, update it, restart it, then reload this page.";
     throw new Error(
-      `AliasMode API ${path} returned non-JSON (${response.status}, ${contentType}). ` +
+      `NEXORA API ${path} returned non-JSON (${response.status}, ${contentType}). ` +
       guidance,
     );
   }
@@ -532,7 +455,7 @@ export async function fetchProfiles(): Promise<UiRoster> {
   const path = "/ui/api/profiles";
   const r = await fetch(path);
   const body = await apiJson(r, path);
-  if (!Array.isArray(body.profiles)) throw new Error(body.error || "AliasMode API returned no profile roster");
+  if (!Array.isArray(body.profiles)) throw new Error(body.error || "NEXORA API returned no profile roster");
   return {
     profiles: body.profiles.map((profile: UiProfile) => {
       const engine = profile.engine === "firefox" ? "firefox" : "chromium";
@@ -613,7 +536,7 @@ export async function newProfileIdentity(id: string): Promise<any> {
   const path = `/ui/api/profiles/${encodeURIComponent(id)}/new-identity`;
   return apiJson(await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }), path);
 }
-/** Opens the AliasMode fingerprint test (`page`: en, ru or zh-cn) in a new tab of a running profile. */
+/** Opens the NEXORA fingerprint test (`page`: en, ru or zh-cn) in a new tab of a running profile. */
 export async function checkFingerprint(id: string, page: string): Promise<any> {
   const path = `/ui/api/profiles/${encodeURIComponent(id)}/check-fingerprint`;
   const response = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ page }) });
@@ -1047,7 +970,7 @@ export async function exportProfiles(
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `aliasmode-export.${format}`;
+  a.download = `nexora-export.${format}`;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -1296,7 +1219,7 @@ export async function fetchAgent(): Promise<{ settings: AgentSettingsView; conve
   return { settings: body.settings, conversations: body.conversations };
 }
 
-/** Free allowance and wallet for AliasMode credits; null in Local mode or on an older Cloud. */
+/** Free allowance and wallet for NEXORA credits; null in Local mode or on an older Cloud. */
 export async function fetchAgentUsage(): Promise<AiUsageResponse | null> {
   return (await agentRequest("/ui/api/agent/usage")).usage ?? null;
 }
