@@ -22,10 +22,10 @@ export interface AgentConversation {
   createdAt: string;
   updatedAt: string;
   status: AgentStatus;
-  /** "credits": AliasMode credits ran out; the run continues after a top-up. */
+  /** "credits": NEXORA credits ran out; the run continues after a top-up. */
   pauseReason?: "credits";
   error?: string;
-  /** Spent AliasMode credits in micro-USD (1,000,000 = $1). Own models cost nothing here. */
+  /** Spent NEXORA credits in micro-USD (1,000,000 = $1). Own models cost nothing here. */
   billedMicro: number;
   messages: AgentMessage[];
 }
@@ -78,7 +78,7 @@ export class AgentError extends Error {
   }
 }
 
-/** AliasMode credits ran out; the conversation pauses until the workspace tops up. */
+/** NEXORA credits ran out; the conversation pauses until the workspace tops up. */
 export class AgentCreditsError extends Error {}
 
 /** Results above this are cut: one page snapshot of a busy feed can be 100k+ characters. */
@@ -99,7 +99,7 @@ export const AGENT_FILES_MAX_BYTES = 1024 ** 3;
 /** Older chats beyond this many are deleted when a new chat starts. */
 export const AGENT_MAX_CONVERSATIONS = 200;
 
-export const AGENT_SYSTEM_PROMPT = `You are the AliasMode agent. AliasMode is an antidetect browser manager: every profile is a separate browser identity with its own fingerprint, cookies and proxy. You work for the user inside their AliasMode app and act through tools.
+export const AGENT_SYSTEM_PROMPT = `You are the NEXORA agent. NEXORA is an antidetect browser manager: every profile is a separate browser identity with its own fingerprint, cookies and proxy. You work for the user inside their NEXORA app and act through tools.
 
 How to work:
 - Do the whole task yourself. Do not ask for confirmation; ask a question only when the task cannot be done without the answer.
@@ -137,7 +137,7 @@ export interface AgentRunnerOptions {
   scope: () => string | undefined;
   /** Starts the MCP helper for one conversation; `filesDir` is its working folder (browser downloads land there). */
   openTools: (filesDir: string) => AgentToolSession;
-  /** Model provider: AliasMode credits (undefined without a Cloud account) or the user's own model. */
+  /** Model provider: NEXORA credits (undefined without a Cloud account) or the user's own model. */
   cloudChat?: () => AgentChat | undefined;
   ownChat?: (settings: Required<Pick<AgentSettings, "baseUrl" | "model">> & { apiKey?: string }) => AgentChat;
   trash: (operation: "list" | "restore", profileIds?: string[]) => Promise<unknown>;
@@ -159,7 +159,7 @@ export class AgentRunner {
 
   private dir(): string {
     const scope = this.options.scope();
-    if (!scope) throw new AgentError("Sign in to AliasMode Cloud first", 401);
+    if (!scope) throw new AgentError("Sign in to NEXORA Cloud first", 401);
     return join(this.options.root, "agent", scope.replace(/[^a-zA-Z0-9-]/g, "_"));
   }
 
@@ -315,7 +315,7 @@ export class AgentRunner {
   }
 
   private launch(conversation: AgentConversation): AgentConversation {
-    if (this.closing || this.pauses) throw new AgentError("The agent is paused while AliasMode changes accounts or shuts down", 409);
+    if (this.closing || this.pauses) throw new AgentError("The agent is paused while NEXORA changes accounts or shuts down", 409);
     const chat = this.chat();
     const controller = new AbortController();
     conversation.status = "running";
@@ -353,7 +353,7 @@ export class AgentRunner {
       return this.options.ownChat({ baseUrl: settings.baseUrl, model: settings.model, apiKey: settings.apiKey });
     }
     const chat = this.options.cloudChat?.();
-    if (!chat) throw new AgentError("Sign in to AliasMode Cloud to use AliasMode credits, or set up your own model in Agent settings", 401);
+    if (!chat) throw new AgentError("Sign in to NEXORA Cloud to use NEXORA credits, or set up your own model in Agent settings", 401);
     return chat;
   }
 
@@ -611,7 +611,7 @@ export class McpHelperSession implements AgentToolSession {
     });
     const fail = () => {
       this.exited = true;
-      for (const waiter of this.pending.values()) waiter.reject(new Error("The AliasMode tool host stopped"));
+      for (const waiter of this.pending.values()) waiter.reject(new Error("The NEXORA tool host stopped"));
       this.pending.clear();
     };
     this.child.once("error", fail);
@@ -630,7 +630,7 @@ export class McpHelperSession implements AgentToolSession {
   }
 
   private request(method: string, params: unknown): Promise<any> {
-    if (this.exited) return Promise.reject(new Error("The AliasMode tool host stopped"));
+    if (this.exited) return Promise.reject(new Error("The NEXORA tool host stopped"));
     const id = this.nextId++;
     return new Promise((resolve, reject) => {
       this.pending.set(id, { resolve, reject });
@@ -718,7 +718,7 @@ export function ownModelChat(
   };
 }
 
-/** AliasMode credits: Cloud forwards to the agent model and charges the free allowance, then the wallet. */
+/** NEXORA credits: Cloud forwards to the agent model and charges the free allowance, then the wallet. */
 export function cloudChat(call: (body: unknown, signal: AbortSignal) => Promise<any>): AgentChat {
   return async (request, signal) => {
     let body: any;
@@ -729,7 +729,7 @@ export function cloudChat(call: (body: unknown, signal: AbortSignal) => Promise<
       throw error;
     }
     const message = body?.choices?.[0]?.message;
-    if (!message) throw new AgentError("The AliasMode agent model sent no answer", 502);
+    if (!message) throw new AgentError("The NEXORA agent model sent no answer", 502);
     return { message, billedMicro: Number(body?.aliasmode?.billedMicro) || 0 };
   };
 }
