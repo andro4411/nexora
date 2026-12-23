@@ -76,7 +76,7 @@ import { ensureDuckDuckGoDefault, type SearchProviderSetupResult } from "./searc
 import { installCloakBrowser } from "./browser-install.ts";
 import { applySourceRuntime, setupSourceRuntime } from "./source-runtime.ts";
 import { resolveEgressEndpoints } from "./egress.ts";
-import { ALIASMODE_VERSION } from "./version.ts";
+import { NEXORA_VERSION } from "./version.ts";
 import { waitForHostGpu } from "./host-gpu.ts";
 import { probeRenderer, softwareRendering } from "./software-host.ts";
 import {
@@ -450,8 +450,8 @@ function makeCloudBrowser(
     deviceId: () => connection.deviceId(),
     readSession: (endpoint, captureSeed, options) => readSessionInSubprocess(endpoint, { ...options, captureSeed }),
     applySession: (endpoint, bundle, urls) =>
-      applySessionToEndpoint(endpoint, bundle, urls, { log: (m) => console.log(`[aliasmode] ${m}`) }),
-    log: (m) => console.log(`[aliasmode] ${m}`),
+      applySessionToEndpoint(endpoint, bundle, urls, { log: (m) => console.log(`[NEXORA] ${m}`) }),
+    log: (m) => console.log(`[NEXORA] ${m}`),
   });
 }
 
@@ -657,7 +657,7 @@ function cloudRestoreFixtureStatus() {
       id: "fixture-device",
       label: "Fixture Windows device",
       platform: "windows" as const,
-      appVersion: ALIASMODE_VERSION,
+      appVersion: NEXORA_VERSION,
       createdAt: 1,
       lastSeenAt: 1,
       revokedAt: null,
@@ -2011,7 +2011,7 @@ async function runWindowsWindowAcceptance(paths: StatePaths, rest: string[]): Pr
         await launcher.bringToFront(profileId);
       },
       reportStage(stage) {
-        console.log(`[aliasmode] installed window acceptance stage ${stage}`);
+        console.log(`[NEXORA] installed window acceptance stage ${stage}`);
       },
     });
   } finally {
@@ -2100,7 +2100,7 @@ function createCloudCrossDeviceSyntheticRuntime(
       installationId: `fixture-installation-${device}`,
       label: `Fixture device ${device.toUpperCase()}`,
       platform: "windows",
-      appVersion: ALIASMODE_VERSION,
+      appVersion: NEXORA_VERSION,
     },
   });
   connection.restoreAccount(CLOUD_CROSS_DEVICE_ACCOUNT_ID);
@@ -2498,7 +2498,7 @@ async function runCloudLauncherSmoke(paths: StatePaths, rest: string[]): Promise
     }),
     applySession: (endpoint, bundle, urls) =>
       applySessionToEndpoint(endpoint, bundle, urls, {
-        log: (m) => console.log(`[aliasmode] ${m}`),
+        log: (m) => console.log(`[NEXORA] ${m}`),
         ...(canaryWorkerTimeoutMs ? { writeTimeoutMs: canaryWorkerTimeoutMs } : {}),
       }),
     heartbeatMs: 0,
@@ -2529,7 +2529,7 @@ function installFileLogging(root: string): void {
     const dir = join(root, "logs");
     mkdirSync(dir, { recursive: true });
     const file = join(dir, `aliasmode-${new Date().toISOString().slice(0, 10)}.log`);
-    appendFileSync(file, `${new Date().toISOString()} sidecar start v${ALIASMODE_VERSION} pid=${process.pid}\n`);
+    appendFileSync(file, `${new Date().toISOString()} sidecar start v${NEXORA_VERSION} pid=${process.pid}\n`);
     const write = (stream: NodeJS.WriteStream, args: unknown[]) => {
       try {
         const line = new Date().toISOString() + " " + args.map((a) => (typeof a === "string" ? a : String(a))).join(" ") + "\n";
@@ -2571,10 +2571,10 @@ async function main() {
     // loudly and exit rather than masking it as "(non-fatal)" and continuing in
     // a possibly-corrupt state. The desktop enters a static degraded state.
     if (msg.includes("not implemented in bun") || msg.includes("WebSocket 'upgrade'")) {
-      console.error("[aliasmode] (non-fatal) Bun ws-upgrade noise");
+      console.error("[NEXORA] (non-fatal) Bun ws-upgrade noise");
       return;
     }
-    console.error("[aliasmode] FATAL unhandled rejection");
+    console.error("[NEXORA] FATAL unhandled rejection");
     process.exit(1);
   });
 
@@ -2594,7 +2594,7 @@ async function main() {
       await setupSourceRuntime(paths.root);
     } catch (error) {
       // Setup errors describe downloads, hashes, and disk space, never credentials.
-      console.error(`[aliasmode] setup failed: ${error instanceof Error ? error.message : "unknown error"}`);
+      console.error(`[NEXORA] setup failed: ${error instanceof Error ? error.message : "unknown error"}`);
       throw error;
     }
     console.log(`NEXORA source runtime is ready. Restart NEXORA to use it:\n  bun cli.ts start --state-root ${paths.root}`);
@@ -2605,8 +2605,8 @@ async function main() {
     try {
       await verifyPlaywrightRuntime();
     } catch (error) {
-      console.error(`[aliasmode] ${error instanceof Error ? error.message : "source Playwright runtime is unavailable"}`);
-      console.error("[aliasmode] Run bun cli.ts setup to install the verified source runtime.");
+      console.error(`[NEXORA] ${error instanceof Error ? error.message : "source Playwright runtime is unavailable"}`);
+      console.error("[NEXORA] Run bun cli.ts setup to install the verified source runtime.");
       throw error;
     }
   }
@@ -2679,7 +2679,7 @@ async function main() {
           installationId: defaultOperatorName(identityDbPath),
           label: hostname(),
           platform: process.platform === "win32" ? "windows" : process.platform === "darwin" ? "macos" : "linux",
-          appVersion: process.env.ALIASMODE_APP_VERSION ?? ALIASMODE_VERSION,
+          appVersion: process.env.ALIASMODE_APP_VERSION ?? NEXORA_VERSION,
         },
       })
     : undefined;
@@ -2689,7 +2689,7 @@ async function main() {
         accessToken: () => cloudAuth.accessTokenOrRefresh(),
         deviceId: () => cloudConnection.deviceId(),
         deviceCredential: () => cloudConnection.deviceCredential(),
-        log: (message) => console.log(`[aliasmode] ${message}`),
+        log: (message) => console.log(`[NEXORA] ${message}`),
       })
     : undefined;
   // Cross-device profile/session synchronization is disabled. Keep the runtime
@@ -3063,7 +3063,7 @@ SHA-256 ${installed.sha256}`);
 
 export function runCli(): void {
   main().catch(() => {
-    console.error("[aliasmode] FATAL command failure");
+    console.error("[NEXORA] FATAL command failure");
     process.exit(1);
   });
 }
