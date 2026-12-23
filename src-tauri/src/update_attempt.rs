@@ -747,7 +747,7 @@ pub fn replace_linux_install(root: &Path, archive: &[u8]) -> std::io::Result<()>
         if !staging.join("bin").join("aliasmode").is_file() {
             return Err(Error::new(
                 ErrorKind::InvalidData,
-                "update has no AliasMode program",
+                "update has no NEXORA program",
             ));
         }
         Ok(())
