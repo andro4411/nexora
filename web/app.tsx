@@ -2282,8 +2282,10 @@ function App() {
 
   useEffect(() => {
     if (desktopUpdate?.state !== "available" || desktopUpdateChecking || desktopUpdateInstalling || autoUpdateStarted.current) return;
-    autoUpdateStarted.current = true;
-    const timer = window.setTimeout(() => { void installDesktopUpdate(); }, 30_000);
+    const timer = window.setTimeout(() => {
+      autoUpdateStarted.current = true;
+      void installDesktopUpdate();
+    }, 30_000);
     return () => window.clearTimeout(timer);
   }, [desktopUpdate?.state, desktopUpdate?.version, desktopUpdateChecking, desktopUpdateInstalling]);
 
