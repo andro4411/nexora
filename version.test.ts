@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { ALIASMODE_VERSION } from "./version.ts";
+import { NEXORA_VERSION } from "./version.ts";
 
 const root = import.meta.dir;
 
@@ -124,12 +124,12 @@ test("release version and updater trust stay aligned across the desktop bundle",
     job.indexOf(nextStep),
   );
 
-  expect(ALIASMODE_VERSION).toBe("0.0.1");
-  expect(packageJson.version).toBe(ALIASMODE_VERSION);
+  expect(NEXORA_VERSION).toBe("0.0.2");
+  expect(packageJson.version).toBe(NEXORA_VERSION);
   expect(packageJson.scripts["desktop:build:nsis"]).toBe("bun run desktop:prepare && tauri build --bundles nsis --no-sign");
-  expect(tauriConfig.version).toBe(ALIASMODE_VERSION);
-  expect(cargoVersion).toBe(ALIASMODE_VERSION);
-  expect(lockedVersion).toBe(ALIASMODE_VERSION);
+  expect(tauriConfig.version).toBe(NEXORA_VERSION);
+  expect(cargoVersion).toBe(NEXORA_VERSION);
+  expect(lockedVersion).toBe(NEXORA_VERSION);
   expect(tauriConfig.bundle.windows.webviewInstallMode.type).toBe("offlineInstaller");
   expect(tauriConfig.bundle.windows.nsis.compression).toBe("zlib");
   expect(tauriConfig.bundle.windows.nsis.installMode).toBe("currentUser");
