@@ -1260,5 +1260,7 @@
   "Sign in to NEXORA Cloud first": "Сначала войдите в NEXORA Cloud.",
   "Sign in to NEXORA Cloud to use NEXORA credits, or set up your own model in Agent settings": "Войдите в NEXORA Cloud, чтобы использовать кредиты NEXORA, или настройте собственную модель в разделе настроек агента.",
   "The NEXORA tool host stopped": "Служба инструментов NEXORA остановлена.",
-  "The NEXORA agent model sent no answer": "Модель агента NEXORA не вернула ответ."
+  "The NEXORA agent model sent no answer": "Модель агента NEXORA не вернула ответ.",
+  "Cloud URL must use HTTPS": "Адрес Cloud должен использовать защищённое соединение HTTPS.",
+  "NEXORA Cloud URL must use HTTPS": "Адрес NEXORA Cloud должен использовать защищённое соединение HTTPS."
 }
