@@ -4,9 +4,9 @@ import { dirname, join, resolve } from "node:path";
 import process from "node:process";
 import { discoverRuntime } from "./runtime-client.mjs";
 import { configureClients, type SetupClient } from "./setup.ts";
-import { ALIASMODE_VERSION } from "../version.ts";
+import { NEXORA_VERSION } from "../version.ts";
 
-const VERSION = ALIASMODE_VERSION;
+const VERSION = NEXORA_VERSION;
 // Tauri keeps Linux resources in lib/<productName> beside bin.
 const LINUX_RESOURCE_DIR = "AliasMode";
 
@@ -87,7 +87,7 @@ function childEnvironment(extra: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
 
 function diagnose(message: string): void {
   if (process.env.ALIASMODE_MCP_DIAGNOSTICS === "1") {
-    process.stderr.write(`[aliasmode-mcp] ${message}\n`);
+    process.stderr.write(`[NEXORA MCP] ${message}\n`);
   }
 }
 
