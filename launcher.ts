@@ -1217,7 +1217,7 @@ export class Launcher {
       this.prefetchRuntime("CloakBrowser", this.ensureDownloadedCloakBrowserFn);
     }
     if (chromium.some((profile) => profile.chromiumRuntime) && supportsChromium155Host(this.hostPlatform, this.hostArch)) {
-      this.prefetchRuntime("AliasMode Chromium", this.ensureAliasmodeChromiumFn, (executable) => this.shareStoppedProfilesComponents(executable));
+      this.prefetchRuntime("NEXORA Chromium", this.ensureAliasmodeChromiumFn, (executable) => this.shareStoppedProfilesComponents(executable));
     }
   }
 
@@ -1282,7 +1282,7 @@ export class Launcher {
       try {
         binaryPath = await this.ensureAliasmodeChromiumFn(this.chromiumRuntimeRoot);
       } catch (error) {
-        this.log(`AliasMode Chromium install failed: ${error instanceof Error ? error.message : String(error)}`);
+        this.log(`NEXORA Chromium install failed: ${error instanceof Error ? error.message : String(error)}`);
         throw new BrowserLaunchError("preflight", "chromium155_download");
       }
     } else if (engine === "chromium" && this.downloadsCloakBrowser()) {
