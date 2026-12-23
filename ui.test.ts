@@ -21,7 +21,6 @@ import { CloudApiError, CloudRequestError } from "./cloud-client.ts";
 import { encodePortableProfile } from "./portable-profile.ts";
 import type { ProxyCheckResult } from "./proxy-check.ts";
 import type { Profile, ProxySpec } from "./types.ts";
-import { payerDeviceId } from "./payer-device.ts";
 
 const SAMPLE = `id=k1d0cd11
 name=sophia
