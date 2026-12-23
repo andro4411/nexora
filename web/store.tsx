@@ -530,7 +530,7 @@ const ENTRY_LABELS: Record<CloudWalletEntry["kind"], string> = {
 };
 
 /** Balance, top-ups and history. Opens from the balance link at the top of the page. */
-export function WalletPanel({ wallet, owner, initialAmount = "20", onClose, onReload }:
+export function WalletPanel({ wallet, owner, initialAmount = "20", onClose, onReload }: {
   wallet: GetWalletResponse;
   owner: boolean;
   initialAmount?: string;
@@ -1197,7 +1197,7 @@ function ManageOnNobleProxy() {
 export type StoreTab = "buy" | "owned" | "tools";
 
 /** The Cloud Proxies page: Buy proxies, My proxies and the proxy tools as tabs, with the balance in the corner. */
-export function StorePage({ state, sellsProxies = true, role, selectedProfileIds, requestedQuantity = 0, focusKey = 0, active = true, src = "direct", entryKey = 0, tools, initialTab, toolsKey = 0, problems = 0, onReload, onProfilesChanged, onEnter }:
+export function StorePage({ state, sellsProxies = true, role, selectedProfileIds, requestedQuantity = 0, focusKey = 0, active = true, src = "direct", entryKey = 0, tools, initialTab, toolsKey = 0, problems = 0, onReload, onProfilesChanged, onEnter }: {
   state: StoreSnapshot;
   /** false in Cloud's link mode: the Buy tab links to NobleProxy instead of the in-app shop. */
   sellsProxies?: boolean;
