@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { prepareWindowsBundle, SIDECAR_BUILD_FLAGS, WINDOWS_SIDECAR_TARGET } from "./prepare-windows-bundle.ts";
+import { prepareWindowsBundle, SIDECAR_BUILD_FLAGS, WINDOWS_MCP_HELPER_TARGET, WINDOWS_SIDECAR_TARGET } from "./prepare-windows-bundle.ts";
 import { MCP_MODE } from "../sidecar-entry.ts";
 import { ALIASMODE_VERSION } from "../version.ts";
 
@@ -53,12 +53,13 @@ function firefoxArchive(executable = "owned-firefox"): { bytes: Uint8Array; arch
 
 test("Windows sidecar supports x64 CPUs without AVX2", () => {
   expect(WINDOWS_SIDECAR_TARGET).toBe("bun-windows-x64-baseline");
+  expect(WINDOWS_MCP_HELPER_TARGET).toBe("x86_64-pc-windows-msvc");
 });
 
 test("one sidecar program also runs the MCP helper behind the aliasmode-mcp launcher", () => {
   const repo = join(import.meta.dir, "..");
   const tauri = JSON.parse(readFileSync(join(repo, "src-tauri", "tauri.conf.json"), "utf8"));
-  expect(tauri.bundle.externalBin).toEqual(["binaries/aliasmode-sidecar"]);
+  expect(tauri.bundle.externalBin).toEqual(["binaries/aliasmode-sidecar", "binaries/aliasmode-mcp"]);
   const cargo = readFileSync(join(repo, "src-tauri", "Cargo.toml"), "utf8");
   expect(cargo).toContain(`default-run = "aliasmode"`);
   expect(cargo).toContain(`name = "aliasmode-mcp"\npath = "src/bin/aliasmode-mcp.rs"`);
@@ -141,6 +142,7 @@ test("Windows bundle preparation packages owned Firefox with verified hashes and
       arch: "x64",
       firefoxArchive: firefox,
       compileSidecar: async (output) => { writeFileSync(output, "sidecar"); },
+      compileMcpHelper: async (output) => { writeFileSync(output, "mcp-helper"); },
       installNode: async (root) => {
         mkdirSync(join(root, "node"), { recursive: true });
         writeFileSync(join(root, "node", "node.exe"), "node");
@@ -175,6 +177,7 @@ test("Windows bundle preparation packages owned Firefox with verified hashes and
     expect(JSON.parse(readFileSync(join(cwd, "src-tauri", "resources", "playwright", "node_modules", "zod", "package.json"), "utf8")).version).toBe("1.0.0");
     expect(readFileSync(join(cwd, "src-tauri", "resources", "playwright", "agent", "mcp-host.mjs"), "utf8")).toBe("mcp-host.mjs");
     expect(readFileSync(join(cwd, "src-tauri", "binaries", "aliasmode-sidecar-x86_64-pc-windows-msvc.exe"), "utf8")).toBe("sidecar");
+    expect(readFileSync(join(cwd, "src-tauri", "binaries", "aliasmode-mcp-x86_64-pc-windows-msvc.exe"), "utf8")).toBe("mcp-helper");
     expect(JSON.parse(readFileSync(join(cwd, "src-tauri", "generated", "browser.json"), "utf8"))).toEqual(metadata);
     expect(readFileSync(join(cwd, "src-tauri", "generated", "VERSION.txt"), "utf8")).toBe(`${ALIASMODE_VERSION}\n`);
   } finally {
@@ -192,6 +195,7 @@ test("Windows bundle preparation rejects a Firefox archive hash mismatch", async
       arch: "x64",
       firefoxArchive: { ...archive, archiveSha256: sha256("replaced") },
       compileSidecar: async (output) => { writeFileSync(output, "sidecar"); },
+      compileMcpHelper: async (output) => { writeFileSync(output, "mcp-helper"); },
     })).rejects.toThrow("Firefox archive SHA-256 does not match the approved CI artifact");
   } finally {
     rmSync(cwd, { recursive: true, force: true });
@@ -208,6 +212,7 @@ test("Windows bundle preparation rejects a Firefox executable hash mismatch", as
       arch: "x64",
       firefoxArchive: { ...archive, executableSha256: sha256("replaced") },
       compileSidecar: async (output) => { writeFileSync(output, "sidecar"); },
+      compileMcpHelper: async (output) => { writeFileSync(output, "mcp-helper"); },
     })).rejects.toThrow("Firefox executable does not match the approved SHA-256");
   } finally {
     rmSync(cwd, { recursive: true, force: true });
