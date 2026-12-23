@@ -99,7 +99,7 @@ jobs:
           # Python scripts download their runtime on first use; the app carries no Python.
           test ! -e "$app/Contents/Resources/playwright/python"
           codesign --verify --deep --strict --verbose=2 "$app"
-          codesign --verify --deep --strict --verbose=2 "$app/Contents/Resources/firefox/NEXORA.app"
+          codesign --verify --deep --strict --verbose=2 "$app/Contents/Resources/firefox/AliasMode.app"
           codesign --display --verbose=2 "$app" 2>&1 | grep -E "Signature|flags|Identifier"
           # An ad-hoc signature has no notarization, so Gatekeeper is expected to reject it.
           spctl --assess --type execute -vv "$app" || true
@@ -130,15 +130,15 @@ jobs:
             echo "the installer accepted a damaged download"
             exit 1
           fi
-          test ! -e /Applications/AliasMode.app
+          test ! -e /Applications/NEXORA.app
           export ALIASMODE_RELEASE_BASE="file://$RUNNER_TEMP/release"
           bash scripts/install-macos.sh --version "$version"
           # A second run must find the installed version and change nothing.
-          before="$(stat -f %m /Applications/AliasMode.app)"
+          before="$(stat -f %m /Applications/NEXORA.app)"
           bash scripts/install-macos.sh --version "$version"
-          test "$before" = "$(stat -f %m /Applications/AliasMode.app)"
-          codesign --verify --deep --strict /Applications/AliasMode.app
-          test -z "$(xattr -p com.apple.quarantine /Applications/AliasMode.app 2>/dev/null)"
+          test "$before" = "$(stat -f %m /Applications/NEXORA.app)"
+          codesign --verify --deep --strict /Applications/NEXORA.app
+          test -z "$(xattr -p com.apple.quarantine /Applications/NEXORA.app 2>/dev/null)"
       - name: Start the app, open both engines and quit
         shell: bash
         run: |
@@ -464,7 +464,7 @@ jobs:
           jq -n --arg pubkey "$(cat "$work/update.key.pub")" '{plugins: {updater: {pubkey: $pubkey}}}' > "$work/test-key.json"
           bun run desktop:prepare:macos
           bunx tauri build --bundles app --config "$work/test-key.json"
-          ditto "$BUNDLE/macos/NEXORA.app" /Applications/AliasMode.app
+          ditto "$BUNDLE/macos/NEXORA.app" /Applications/NEXORA.app
       - name: Build and sign the successor version
         shell: bash
         run: |
