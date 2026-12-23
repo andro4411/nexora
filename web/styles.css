@@ -1,7 +1,7 @@
 /* ============================================================================
    Typeface
 
-   Inter is bundled, not fetched: AliasMode is a local-first desktop app that has
+   Inter is bundled, not fetched: NEXORA is a local-first desktop app that has
    to render correctly with no network, so a webfont CDN is not an option. Both
    files are the variable face (one file covers every weight we use) split by
    unicode-range, so a latin-only roster never downloads the 85KB ext subset.
@@ -31,7 +31,7 @@
 }
 
 /* ============================================================================
-   AliasMode dashboard — design system.
+   NEXORA dashboard — design system.
 
    One palette, one type scale, one set of control primitives. Every screen
    (shell, roster, modals, onboarding) is built from the tokens below, so a
@@ -68,7 +68,7 @@
   --line-soft: #efeff2;
   --line-strong: #cfcfd6;
 
-  /* AliasMode brand blue — the exact accent the live beta42 dashboard ships
+  /* NEXORA brand blue — the exact accent the live beta42 dashboard ships
      (#3366e6 with its #eef3ff wash, #c5d6fb line and #284a9e ink), so the
      redesign keeps the colour operators already know. One accent drives every
      primary action, link and selected state. */
@@ -552,10 +552,10 @@ input[type="checkbox"]:where(:not(.store-switch input, .support-monthly input)):
   color: var(--ink); font-size: 14px; font-weight: 650; letter-spacing: -0.02em;
 }
 /* NEXORA neon hexagon mark: restrained glow keeps the symbol crisp at 20px. */
-.alias-loop { flex: 0 0 auto; display: block; overflow: visible; }
-.alias-loop .nexora-hex, .alias-loop .nexora-letter { vector-effect: non-scaling-stroke; }
-.brand .alias-loop { width: 22px; height: 22px; filter: drop-shadow(0 0 3px rgb(37 173 255 / 34%)); }
-.onboarding-brand .alias-loop { width: 24px; height: 24px; }
+.nexora-mark { flex: 0 0 auto; display: block; overflow: visible; }
+.nexora-mark .nexora-hex, .nexora-mark .nexora-letter { vector-effect: non-scaling-stroke; }
+.brand .nexora-mark { width: 22px; height: 22px; filter: drop-shadow(0 0 3px rgb(37 173 255 / 34%)); }
+.onboarding-brand .nexora-mark { width: 24px; height: 24px; }
 .appversion {
   margin-left: auto; padding: 0;
   color: var(--faint); background: none;
@@ -702,18 +702,6 @@ button.newgroup:disabled { color: var(--faint); background: none; }
 /* Help menu: fixed so the sidebar's overflow cannot clip it; it opens upward from the footer. */
 .helpwrap { position: relative; }
 .sidebar.collapsed .helpwrap .navitem[aria-expanded="true"]::after { display: none; }
-.help-menu { position: fixed; min-width: 200px; transform-origin: bottom left; }
-.help-menu a.pop-item {
-  display: flex; align-items: center; gap: 9px; width: 100%; padding: 7px 9px;
-  color: var(--ink-soft); border-radius: var(--r-sm); font-size: 12.5px; text-decoration: none;
-}
-.help-menu a.pop-item .icon, .help-menu a.pop-item .brandmark { color: var(--muted); }
-.help-menu a.pop-item .brandmark { width: 13px; height: 13px; margin: 0 1px; fill: currentColor; flex: 0 0 auto; }
-.help-menu a.pop-item:hover { background: var(--surface-hover); color: var(--ink); }
-.help-menu a.pop-item:hover .icon, .help-menu a.pop-item:hover .brandmark { color: var(--ink-soft); }
-.help-menu .pop-credit { display: block; padding: 5px 9px 4px; color: var(--faint); font-size: 11px; text-decoration: none; }
-.help-menu .pop-credit span { color: var(--muted); font-weight: 550; }
-.help-menu .pop-credit:hover span { color: var(--ink); text-decoration: underline; }
 
 /* The site's footer wordmark, scaled to the rail: brand blue clipped to the
    glyphs. The gradient bottoms out well above zero — fading it to nothing made
@@ -1696,7 +1684,7 @@ button.access-twist:hover:not(:disabled) { color: var(--ink); background: var(--
 }
 @keyframes onboarding-progress { to { left: 100%; } }
 .onboarding-brand { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: 14px; font-weight: 650; letter-spacing: -0.02em; }
-.onboarding-brand .alias-loop { width: 22px; height: 22px; }
+.onboarding-brand .nexora-mark { width: 22px; height: 22px; }
 .onboarding-brand span { color: var(--faint); font-size: 12px; font-weight: 500; letter-spacing: 0; }
 .onboarding-card h1 { margin: 26px 0 8px; font-size: 22px; line-height: 1.2; font-weight: 600; letter-spacing: -0.03em; }
 .onboarding-card > p { max-width: 460px; margin: 0 0 22px; color: var(--muted); font-size: 13px; line-height: 1.6; }
