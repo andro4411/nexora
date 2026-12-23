@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AppConfigStore, legacyHubUrl, parseAppConfig } from "./app-config.ts";
@@ -27,7 +27,7 @@ describe("NEXORA local workspace config", () => {
     const root = mkdtempSync(join(tmpdir(), "nexora-config-"));
     const path = join(root, "config.json");
     const store = new AppConfigStore(path);
-    require("node:fs").writeFileSync(path, JSON.stringify({
+    writeFileSync(path, JSON.stringify({
       version: 1,
       mode: "cloud",
       cloudUrl: "https://old-cloud.example",
