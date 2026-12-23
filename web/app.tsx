@@ -459,23 +459,13 @@ function useDismiss<T extends HTMLElement>(open: boolean, close: () => void) {
  * inline so the same mark works in both light and dark dashboard themes.
  */
 function NexoraMark({ className }: { className?: string }) {
-  return (
-    <svg className={className ? `nexora-mark ${className}` : "nexora-mark"} viewBox="0 0 512 512" aria-hidden="true">
-      <defs>
-        <linearGradient id="nexora-mark-gradient" x1="90" y1="120" x2="422" y2="390" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#20F4E8" />
-          <stop offset="0.48" stopColor="#247BFF" />
-          <stop offset="1" stopColor="#C13CFF" />
-        </linearGradient>
-        <filter id="nexora-mark-glow" x="-35%" y="-35%" width="170%" height="170%">
-          <feGaussianBlur stdDeviation="12" result="blur" />
-          <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
-        </filter>
-      </defs>
-      <path className="nexora-hex" d="M256 58 422 154V358L256 454 90 358V154Z" fill="none" stroke="url(#nexora-mark-gradient)" strokeWidth="28" strokeLinejoin="round" filter="url(#nexora-mark-glow)" />
-      <path className="nexora-letter" d="M174 342V170L338 342V170" fill="none" stroke="url(#nexora-mark-gradient)" strokeWidth="42" strokeLinecap="round" strokeLinejoin="round" filter="url(#nexora-mark-glow)" />
-    </svg>
-  );
+  return <img
+    className={className ? `nexora-mark ${className}` : "nexora-mark"}
+    src="./nexora-mark.svg"
+    alt=""
+    aria-hidden="true"
+    draggable={false}
+  />;
 }
 
 /**
