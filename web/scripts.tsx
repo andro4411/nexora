@@ -402,7 +402,7 @@ function PublicLibrary({ onImported }: { onImported: (script: ScriptRecord) => P
     finally { setBusy(false); }
   };
 
-  // The agent edits the user's own copy: an earlier copy with the same name, language and source, or a new import.
+  // Customize a local copy of a public script by editing its source directly.
   return <div className="scripts-library">
     <form className="scripts-library-search" onSubmit={(event) => { event.preventDefault(); search(); }}>
       <input className="input" aria-label={t("Search public scripts")} placeholder={t("Search scripts")} value={queryInput} onChange={(event) => setQueryInput(event.target.value)} />
