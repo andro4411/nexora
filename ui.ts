@@ -2376,7 +2376,7 @@ export async function handleUiRequest(
     return noStoreJson({ ok: true, cookies: pending.map(({ domain, name }) => ({ domain, name })) });
   }
 
-  // Open the AliasMode fingerprint test in a new tab of a running profile. Only these pages can be opened.
+  // Open the NEXORA fingerprint test in a new tab of a running profile. Only these pages can be opened.
   const fingerprintCheck = pathname.match(/^\/ui\/api\/profiles\/([^/]+)\/check-fingerprint$/);
   if (fingerprintCheck && req.method === "POST") {
     const id = decodeURIComponent(fingerprintCheck[1]!);
