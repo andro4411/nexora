@@ -100,11 +100,11 @@ function escapeHtml(s: unknown): string {
 function renderProfileCard(store: ProfileStore, id: string): Response {
   const p = store.getProfile(id);
   if (!p) return new Response("unknown profile", { status: 404, headers: { "content-type": "text/plain" } });
-  const engine = typeof p === "object" && "engine" in p && p.engine === "firefox" ? "firefox" : "chromium";
-  // Named as in the dashboard.
-  const browser = engine === "firefox" ? "NEXORA Firefox" : p.chromiumRuntime ? "NEXORA Chromium" : "CloakBrowser";
-  const capabilities = engine === "firefox"
-    ? "Native Firefox profile · Playwright, MCP, and Firefox add-ons"
+  const unsupportedLegacyProfile = typeof p === "object" && "engine" in p && p.engine === "firefox";
+  // Old profile records remain readable, but the Windows build launches Chromium only.
+  const browser = unsupportedLegacyProfile ? "Unsupported legacy profile" : p.chromiumRuntime ? "NEXORA Chromium" : "CloakBrowser";
+  const capabilities = unsupportedLegacyProfile
+    ? "This profile record is kept locally. Create a Chromium profile to continue."
     : "CDP, PDF, and Chrome extensions";
   // Same number the browser window title and identity bookmark show: the
   // operator's custom NO. first, the store serial as fallback.
