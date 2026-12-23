@@ -105,7 +105,7 @@ impl SidecarSupervisor {
             .map_err(|_| "sidecar handle lock failed".to_owned())?;
         child
             .as_mut()
-            .ok_or_else(|| "AliasMode sidecar is not running".to_owned())?
+            .ok_or_else(|| "NEXORA sidecar is not running".to_owned())?
             .write(format!("{value}\n").as_bytes())
             .map_err(|_| "could not write to the owned sidecar".to_owned())
     }
@@ -126,7 +126,7 @@ impl SidecarSupervisor {
             .map_err(|_| "sidecar handle lock failed".to_owned())?;
         child
             .as_mut()
-            .ok_or_else(|| "AliasMode sidecar is not running".to_owned())?
+            .ok_or_else(|| "NEXORA sidecar is not running".to_owned())?
             .write(format!("{command}\n").as_bytes())
             .map_err(|_| "could not request graceful sidecar shutdown".to_owned())
     }
@@ -364,16 +364,16 @@ fn present_unexpected_exit(app: &AppHandle, code: Option<i32>) {
         if let Ok(url) = fallback.parse() {
             let _ = window.navigate(url);
         }
-        let _ = window.set_title("AliasMode service stopped");
+        let _ = window.set_title("NEXORA service stopped");
     }
     let detail = code
         .map(|value| format!(" (exit code {value})"))
         .unwrap_or_default();
     app.dialog()
         .message(format!(
-            "AliasMode's local service stopped unexpectedly{detail}. Restart AliasMode before opening another browser. Browser cleanup could not be confirmed."
+            "NEXORA's local service stopped unexpectedly{detail}. Restart NEXORA before opening another browser. Browser cleanup could not be confirmed."
         ))
-        .title("AliasMode service stopped")
+        .title("NEXORA service stopped")
         .kind(MessageDialogKind::Error)
         .buttons(MessageDialogButtons::Ok)
         .show(|_| {});
@@ -426,7 +426,7 @@ pub async fn launch_and_verify(
                     }
                 }
                 Some(CommandEvent::Stderr(_)) => {
-                    eprintln!("AliasMode sidecar startup emitted stderr");
+                    eprintln!("NEXORA sidecar startup emitted stderr");
                 }
                 Some(CommandEvent::Error(_)) => {
                     return Err("sidecar output channel failed during startup".to_owned())
@@ -494,7 +494,7 @@ pub async fn launch_and_verify(
                             "ok": ok,
                         });
                         if control.write_control(&response).is_err() {
-                            eprintln!("AliasMode credential acknowledgement failed");
+                            eprintln!("NEXORA credential acknowledgement failed");
                         }
                         continue;
                     }
@@ -509,7 +509,7 @@ pub async fn launch_and_verify(
                             "ok": ok,
                         });
                         if control.write_control(&response).is_err() {
-                            eprintln!("AliasMode credential acknowledgement failed");
+                            eprintln!("NEXORA credential acknowledgement failed");
                         }
                         continue;
                     }
@@ -529,7 +529,7 @@ pub async fn launch_and_verify(
                     line.zeroize();
                 }
                 CommandEvent::Stderr(_) => {
-                    eprintln!("AliasMode sidecar emitted stderr");
+                    eprintln!("NEXORA sidecar emitted stderr");
                 }
                 CommandEvent::Error(_) => {
                     status.send_replace(ChildStatus::ShutdownFailed);
@@ -544,7 +544,7 @@ pub async fn launch_and_verify(
                     }
                     if should_present_unexpected_exit(shutting_down.load(Ordering::Acquire)) {
                         eprintln!(
-                            "AliasMode sidecar exited unexpectedly (code {:?})",
+                            "NEXORA sidecar exited unexpectedly (code {:?})",
                             exit.code
                         );
                         present_unexpected_exit(&app, exit.code);
@@ -642,12 +642,12 @@ mod tests {
         let record = HealthRecord {
             ok: true,
             version: VERSION.to_owned(),
-            root: "C:\\AliasMode".to_owned(),
+            root: "C:\\NEXORA".to_owned(),
             instance: NONCE.to_owned(),
         };
-        assert!(verify_health_record(&record, NONCE, Path::new("C:\\AliasMode")).is_ok());
+        assert!(verify_health_record(&record, NONCE, Path::new("C:\\NEXORA")).is_ok());
         assert!(
-            verify_health_record(&record, &"cd".repeat(32), Path::new("C:\\AliasMode")).is_err()
+            verify_health_record(&record, &"cd".repeat(32), Path::new("C:\\NEXORA")).is_err()
         );
         assert!(verify_health_record(&record, NONCE, Path::new("C:\\Other")).is_err());
     }
