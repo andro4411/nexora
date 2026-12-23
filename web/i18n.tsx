@@ -13,7 +13,7 @@ import { catalogs } from "./locales/registry.ts";
 export type Language = string;
 
 const LANGUAGE_KEY = "aliasmode.shell.language";
-const FALLBACK_LANGUAGE = "en-US";
+const FALLBACK_LANGUAGE = "ru-RU";
 
 function isKnownLanguage(value: unknown): value is string {
   return typeof value === "string" && Object.hasOwn(catalogs, value);
@@ -33,7 +33,7 @@ export function detectLanguage(preferred: readonly string[], known: readonly str
   return null;
 }
 
-/** English is the default; a saved supported language takes precedence. */
+/** Russian is the default; a saved supported language takes precedence. */
 export function readLanguage(): string {
   try {
     const saved = localStorage.getItem(LANGUAGE_KEY);
