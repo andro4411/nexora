@@ -1,207 +1,49 @@
 # NEXORA
 
-NEXORA is a free, open-source Chromium-based antidetect browser and local-first profile manager, with optional Cloud account and workspace services. Browser profiles and browser data stay on the device.
+NEXORA is a Windows desktop browser and local profile manager. It provides isolated Chromium profiles, proxy settings, browser identity controls and local automation tools.
 
-Russian version: [Русский](README.ru.md)
+## Supported platform
 
-> **Status:** public beta for Windows, macOS, and Linux. Download the current version from [aliasmode.com/download](https://aliasmode.com/download/).
+- Windows 10 version 1809 or newer and Windows 11
+- x64
+- Chromium only
 
-## Quick facts
+macOS, Linux and Firefox are not included or supported.
 
-- **Is NEXORA open source?** Yes, from engine to app. This repository is the complete desktop application — dashboard, local runtime, Local API, and MCP server — under Apache-2.0. NEXORA Cloud is an optional hosted account and workspace service; browser profiles are not synchronized.
-- **Which browser engine does it use?** NEXORA uses Chromium only. New profiles, imported profiles, and browser launches use Chromium. The app can manage a supported local Chromium runtime such as CloakBrowser; it does not install or bundle Firefox.
-- **Is NEXORA a CloakBrowser wrapper?** No. NEXORA adds fingerprint profiles, per-profile proxies, Scripts, Trash, bulk Proxy Tools, local profile storage, the NEXORA Local API (AdsPower-compatible), Playwright over CDP, and MCP servers for AI agents. Chromium is the only supported browser engine.
-- **Does data stay local?** Yes. Profile records and browser data stay on this computer in both modes. Cloud mode enables optional account, workspace, store and Remote MCP services without uploading profiles.
-- **Where do I get proxies?** Use any HTTP or SOCKS5 proxy. NobleProxy supports NEXORA and its users: NEXORA users pay 40% less for dedicated static residential proxies at [nobleproxy.com](https://nobleproxy.com/t/aliasmode?src=readme).
-- **Who makes NEXORA?** The [Xreacher](https://xreacher.com/) team builds and maintains NEXORA. Xreacher is a cold outreach tool that sends automated DM campaigns from your own X (Twitter), LinkedIn, and Telegram accounts.
-- **What does it cost?** Nothing. Every feature is free, including the profile manager and automation features. No separate purchase, subscription, or account is required.
+## Local workspace
 
-## Modes
+NEXORA runs with a **Local workspace**. Profile records, browser data, cookies, sessions, extensions and settings remain on this computer. No account sign-in, Cloud workspace, profile upload or cross-device profile synchronization is required.
 
-- **NEXORA Local:** no account and no NEXORA Cloud connection. Profiles stay on the computer.
-- **NEXORA Cloud:** verified accounts and optional workspace, store and Remote MCP services. Profiles and browser data remain local; there is no profile synchronization.
+Existing local profile folders and the current application identifier are retained when upgrading. Install a newer version over the existing installation; do not remove the local data directory if you need to keep your profiles and sessions.
 
-Browser cache, history, downloads, and temporary files remain local in both modes.
+## Browser and automation
 
-## What this repository contains
+NEXORA manages Chromium-based browser profiles with separate local data directories. The app includes proxy configuration, profile identity settings, import/export, a local API and script execution.
 
-This repository is the complete Apache-2.0 desktop application and local runtime:
+## Install
 
-- React dashboard and Bun/TypeScript sidecar
-- Browser profile, group, proxy, and fingerprint management
-- Chromium browser lifecycle: pinned download, hash verification, launch, and safe close
-- Scripts: JavaScript and Python Playwright scripts run across profiles, with a public Script Library
-- Trash for recoverable profile deletes, and bulk Proxy Tools
-- Local SQLite profile storage
-- Local session capture and restore
-- NEXORA Local API (AdsPower-compatible, loopback only)
-- MCP server (`aliasmode-mcp.exe`) with the pinned Playwright MCP tool set for AI agents
-- NEXORA Cloud client for optional account, workspace and device services
+Download `NEXORA-Setup.exe` from the [NEXORA releases](https://github.com/andro4411/nexora/releases), run it and follow the installer. The app is installed for the current Windows user.
 
-The managed NEXORA Cloud service and production infrastructure are maintained separately.
+## Build
 
-## Development
+Requires Windows x64, Bun, Rust MSVC, WebView2 and Visual Studio C++ Build Tools.
 
-Requirements:
-
-- [Bun](https://bun.sh/)
-- A supported CloakBrowser installation
-- Rust and Tauri prerequisites for desktop builds
-
-```sh
+```powershell
 bun install
 bun test
-bun cli.ts start
-```
-
-The dashboard and compatibility API bind to loopback only.
-
-### macOS source run
-
-A supported macOS CloakBrowser executable can run through the local web dashboard without Tauri or a separate backend. Install Bun and Node.js 18 or newer (Node 22.23.2 is recommended), then run:
-
-```sh
-bun install --frozen-lockfile
-export CLOAKBROWSER_BINARY_PATH="/path/to/CloakBrowser.app/Contents/MacOS/CloakBrowser"
-export CLOAKBROWSER_BINARY_SHA256="$(shasum -a 256 "$CLOAKBROWSER_BINARY_PATH" | cut -d ' ' -f 1)"
-bun run start
-```
-
-Open `http://127.0.0.1:50400` and choose Local or Cloud services mode. Profiles and browser data always remain on the Mac. Cloud sign-in is optional and enables account/workspace services; it does not create a profile-sync queue or upload browser profiles.
-
-### macOS desktop beta
-
-The macOS app supports Apple Silicon and Intel Macs with macOS 13 or newer. Install it from Terminal:
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/andro4411/nexora/main/scripts/install-macos.sh | bash
-```
-
-The script downloads the newest macOS build for the Mac's processor from GitHub Releases, verifies its published SHA-256 and its code signature seal, and installs `NEXORA.app` into Applications. Each release also has a `.dmg` for each processor (`_aarch64` for Apple Silicon, `_x64` for Intel). The beta is not notarized by Apple, so an app that comes from the `.dmg` needs approval in **System Settings → Privacy & Security → Open Anyway**.
-
-New profiles use Chromium. Firefox profiles are not supported. A CloakBrowser profile opens on macOS with the macOS build of CloakBrowser (Chrome 145), which the app downloads on first use. The app updates itself from the dashboard, with the same signed update check as the Windows app. Remote MCP hosting needs the Windows app.
-
-Packaging requires a Mac, Bun, and the Rust toolchain. It builds for the Mac's own processor:
-
-```sh
-bun run desktop:build:macos
-```
-
-### Linux desktop beta
-
-The Linux app supports x64 computers with a graphical desktop and glibc 2.35 or newer, for example Ubuntu 22.04, Debian 12 or Fedora 36 and newer. Install it from a terminal:
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/andro4411/nexora/main/scripts/install-linux.sh | bash
-```
-
-The script downloads the newest Linux build from GitHub Releases, verifies its published SHA-256, installs the app into `~/.local/share/aliasmode`, and adds NEXORA to the app menu. It asks for your password once (sudo) when the computer misses WebKitGTK 4.1 or a library that the browsers need, and on Ubuntu 23.10 or newer to let the Chrome sandbox start through an AppArmor profile.
-
-New profiles use Chromium. Firefox profiles are not supported. The app updates itself from the dashboard, with the same signed update check as the Windows and macOS apps.
-
-Packaging requires Linux x64, Bun, the Rust toolchain and the WebKitGTK 4.1 development package:
-
-```sh
-bun run desktop:build:linux
-```
-
-### Windows desktop beta
-
-Published installers support Windows 10 version 1809 or newer, Windows 11, and Windows Server 2019 or newer on x64 processors with SSE4.2. They install for the current user and remain unsigned while release signing is configured.
-
-Desktop packaging requires Windows x64, Bun, the Rust MSVC toolchain, WebView2, and Visual Studio C++ Build Tools. The selected NEXORA hexagon-and-N icon is used by the dashboard, application bundle, and installers.
-
-```sh
+bun run typecheck
 bun run desktop:prepare
 bun run desktop:build:nsis
 ```
 
-New profiles use NEXORA Chromium, which the app downloads on first use. The installer does not include CloakBrowser. The app downloads the pinned CloakBrowser build into its data folder when a CloakBrowser profile needs it, and starts that download when the app starts. NEXORA verifies the archive and executable SHA-256 hashes before every browser launch, and the download survives app updates.
+## Updates
 
-### Import from Cloakpit
+NEXORA checks the signed Windows update manifest at startup and periodically while running. When a newer compatible signed release is found, the app downloads and verifies the update, closes browser processes safely, installs the update and restarts.
 
-Close Cloakpit and all of its browsers. Then run:
+## Branding
 
-```powershell
-NEXORA.exe --import-cloakpit C:\Cloakpit
-```
-
-Use `--cloakpit-profile-root <dir>` if NEXORA reports browser data in multiple historical locations. Import works only into an empty Local destination on the same Windows machine and account because Windows DPAPI protects browser secrets. It preserves persisted persona data and session-bearing browser files, but runtime or browser differences can change the fingerprint visible to an account.
-
-## Agent browser automation
-
-The Windows installer includes `aliasmode-mcp.exe`. It connects AI agents to the free, open-source NEXORA client through local stdio MCP.
-
-```powershell
-& "$env:LOCALAPPDATA\NEXORA\aliasmode-mcp.exe" setup --client auto --yes --json
-```
-
-On macOS the helper is `/Applications/NEXORA.app/Contents/MacOS/aliasmode-mcp`, and on Linux it is `~/.local/share/aliasmode/bin/aliasmode-mcp`. Both take the same commands. To install the app and connect the agent clients in one step, add `-s -- --agent-setup` after `bash` in the macOS or Linux install command.
-
-Setup configures Claude Code, Codex, OpenClaw, and Hermes when installed. Its JSON result also includes generic stdio MCP configuration. Restart an active agent harness after setup so it loads the new server.
-
-Agents can create profiles, open several headful or headless browsers, select one browser, and use the full pinned Playwright MCP tool set. NEXORA remains responsible for local profile data, browser processes, profile locks, and safe close. Profile records and browser data are always stored locally on this computer in both Local and Cloud account modes. Cloud mode adds optional account, workspace, store and Remote MCP services; it does not upload or synchronize browser profiles.
-
-When Cloud services are enabled, the app can also expose one specific Windows installation to a remote Streamable HTTP MCP client. Keep NEXORA open on that Windows device. Open **Account & Settings → Remote MCP** and copy its pinned server URL. Claude.ai and ChatGPT connect through NEXORA sign-in and OAuth. Claude Code and other bearer-capable clients can also use the displayed access key in a secret header. See the [Claude and ChatGPT connector guide](https://aliasmode.com/docs/connectors/) for the complete setup and Playwright workflow.
-
-Advanced users can create additional independently revocable connectors from the packaged helper:
-
-```powershell
-$nexora = "$env:LOCALAPPDATA\NEXORA\aliasmode-mcp.exe"
-& $nexora remote-mcp create --name "Linux Claude"
-& $nexora remote-mcp list
-& $nexora remote-mcp revoke --id <connector-id>
-```
-
-The Settings access key is stored in Windows Credential Manager. Extra keys created by the helper are returned once, so store them in the remote client's secret settings. Do not put keys in scripts or logs. OAuth web connectors never need the access key. An offline device returns an error and never redirects work to another machine.
-
-For the same installation session, the helper also provides JSON-only commands:
-
-```powershell
-$nexora = "$env:LOCALAPPDATA\NEXORA\aliasmode-mcp.exe"
-& $nexora profiles list --json
-& $nexora profiles create --name research --json
-& $nexora browser open --profile <profile-id> --headless --json
-& $nexora playwright run --profile <profile-id> --file .\task.mjs --json
-& $nexora browser close --profile <profile-id> --json
-```
-
-The versioned bootstrap script tries winget first. It falls back to an exact GitHub Release installer and verifies its published SHA-256 manifest before installation. Unsigned beta installers can still require Windows SmartScreen or antivirus approval.
-
-### Platform matrix
-
-- **Windows:** native installer, local dashboard, local stdio MCP, and Remote MCP host.
-- **macOS:** native app for Apple Silicon and Intel (Terminal installer or `.dmg`), local dashboard, in-app updates, and local stdio MCP. The source run stays available.
-- **Linux:** native app for x64 (Terminal installer), local dashboard, in-app updates, local stdio MCP, and Remote MCP host.
-
-### Public documentation contracts
-
-The website copies two contracts from this repository:
-
-- `docs/public/local-api.openapi.json`: OpenAPI 3.1 for the loopback Local API. See [aliasmode.com/docs/local-api](https://aliasmode.com/docs/local-api/).
-- `docs/public/mcp-tools/`: versioned MCP tool catalogs generated from the MCP host. See [aliasmode.com/docs/mcp](https://aliasmode.com/docs/mcp/).
-
-`bun run docs:public` regenerates them. `bun run docs:public:check` fails when the committed files drift from the source.
-
-## Browser runtime
-
-NEXORA supports Chromium only. It never offers Firefox profile creation, Firefox add-ons, or a Firefox runtime installer. Browser data and profile records stay on the local device in both Local and Cloud modes.
-
-## Security
-
-For product help, email [support@aliasmode.com](mailto:support@aliasmode.com). Report vulnerabilities privately to [security@aliasmode.com](mailto:security@aliasmode.com) using the process in [SECURITY.md](SECURITY.md). Do not include cookies, passwords, proxy credentials, TOTP seeds, profile exports, or diagnostic archives in public issues.
+The geometric N mark with a cyan, blue and violet gradient is used by the application and its Windows installer.
 
 ## License
 
-NEXORA is open source under [Apache-2.0](LICENSE): this repository is the complete desktop application. The CloakBrowser engine is a third-party component included at no extra cost under its own license, and NEXORA Cloud is an optional hosted service.
-
-Built by the [Xreacher](https://xreacher.com/) team.
-
-## Windows installer
-
-The `NEXORA Windows installer` GitHub Actions workflow prewarms Bun's Windows compiler cache, repairs Windows app icons from the valid ICNS master, builds the Chromium-only NSIS installer, verifies the executable, and publishes it as the `NEXORA-Setup` workflow artifact.
-
-
-The Windows installer is available from the `NEXORA-Setup` artifact produced by the `NEXORA Windows installer` workflow.
-
-The Windows build verifies that profiles, browser data and sessions remain local, then creates the Chromium-only NSIS installer.
+NEXORA is distributed under [Apache-2.0](LICENSE). Third-party components retain their respective licenses.
