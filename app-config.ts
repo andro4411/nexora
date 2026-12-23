@@ -28,14 +28,6 @@ export function normalizeSecureServiceUrl(value: string, label: string): string 
   return parsed.toString().replace(/\/$/, "");
 }
 
-/**
- * Cloud URLs are intentionally ignored. This function remains exported for
- * compatibility with existing internal callers, but never returns an endpoint.
- */
-function normalizeCloudUrl(_value: unknown): undefined {
-  return undefined;
-}
-
 export function parseAppConfig(value: unknown): AppConfig {
   if (!value || typeof value !== "object") throw new Error("NEXORA config must be an object");
   const raw = value as Record<string, unknown>;
@@ -47,7 +39,7 @@ export function parseAppConfig(value: unknown): AppConfig {
   // Local without moving or deleting any local profiles, databases or sessions.
   return {
     version: 1,
-    mode: raw.mode === "cloud" ? "local" : raw.mode === "unconfigured" ? "local" : "local",
+    mode: "local",
     localAnalytics: raw.localAnalytics === true,
   };
 }
