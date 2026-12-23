@@ -19,44 +19,25 @@ function isKnownLanguage(value: unknown): value is string {
   return typeof value === "string" && Object.hasOwn(catalogs, value);
 }
 
-const CHINESE_TRADITIONAL_SUBTAGS = new Set(["hant", "tw", "hk", "mo"]);
-const CHINESE_SIMPLIFIED_SUBTAGS = new Set(["hans", "cn", "sg"]);
-
-/** Pick the first bundled locale that matches the system's preferred languages:
- *  exact tag first ("zh-TW"), then script/region-aware Chinese fallback
- *  ("zh-Hant" / "zh-HK" → "zh-TW", "zh-Hans-CN" → "zh-CN"), then primary language ("zh" → first zh-*). */
+/** Match an exact locale first, then its primary language (for example, "ru" → "ru-RU"). */
 export function detectLanguage(preferred: readonly string[], known: readonly string[]): string | null {
   for (const tag of preferred) {
     const exact = known.find((lang) => lang.toLowerCase() === tag.toLowerCase());
     if (exact) return exact;
   }
   for (const tag of preferred) {
-    const parts = tag.toLowerCase().split("-");
-    const primary = parts[0]!;
-    if (primary === "zh") {
-      const subtags = parts.slice(1);
-      if (subtags.some((s) => CHINESE_TRADITIONAL_SUBTAGS.has(s))) {
-        const trad = known.find((lang) => lang.toLowerCase() === "zh-tw");
-        if (trad) return trad;
-      } else if (subtags.some((s) => CHINESE_SIMPLIFIED_SUBTAGS.has(s))) {
-        const simp = known.find((lang) => lang.toLowerCase() === "zh-cn");
-        if (simp) return simp;
-      }
-    }
+    const primary = tag.toLowerCase().split("-")[0]!;
     const match = known.find((lang) => lang.split("-")[0]!.toLowerCase() === primary);
     if (match) return match;
   }
   return null;
 }
 
+/** English is the default; a saved supported language takes precedence. */
 export function readLanguage(): string {
   try {
     const saved = localStorage.getItem(LANGUAGE_KEY);
     if (isKnownLanguage(saved)) return saved;
-  } catch {}
-  try {
-    const detected = detectLanguage(navigator.languages ?? [navigator.language], Object.keys(catalogs));
-    if (detected) return detected;
   } catch {}
   return FALLBACK_LANGUAGE;
 }
