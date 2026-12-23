@@ -15,7 +15,7 @@ use tauri_plugin_updater::{Update, UpdaterExt};
 use tokio::sync::Mutex;
 use url::Url;
 
-const RELEASES_API: &str = "https://api.github.com/repos/aliasmode/aliasmode/releases?per_page=10";
+const RELEASES_API: &str = "https://api.github.com/repos/andro4411/nexora/releases?per_page=10";
 #[cfg(not(any(target_os = "macos", target_os = "linux")))]
 const UPDATE_MANIFEST: &str = "latest-v2.json";
 #[cfg(not(any(target_os = "macos", target_os = "linux")))]
@@ -190,7 +190,7 @@ fn is_release_asset_url(url: &Url, tag: &str, name: &str) -> bool {
         && url.password().is_none()
         && url.query().is_none()
         && url.fragment().is_none()
-        && url.path() == format!("/aliasmode/aliasmode/releases/download/{tag}/{name}")
+        && url.path() == format!("/andro4411/nexora/releases/download/{tag}/{name}")
 }
 
 fn release_manifest_url(release: &GithubRelease) -> Option<Url> {
@@ -1104,7 +1104,7 @@ mod tests {
     }
 
     fn manifest_url(tag: &str) -> String {
-        format!("https://github.com/aliasmode/aliasmode/releases/download/{tag}/{UPDATE_MANIFEST}")
+        format!("https://github.com/andro4411/nexora/releases/download/{tag}/{UPDATE_MANIFEST}")
     }
 
     fn release(tag: &str, draft: bool, prerelease: bool, manifest_count: usize) -> GithubRelease {
@@ -1277,7 +1277,7 @@ mod tests {
     fn binds_manifest_to_release_version_target_and_installer() {
         let candidate = candidate("0.1.0-beta.36");
         let installer = format!(
-            "https://github.com/aliasmode/aliasmode/releases/download/v0.1.0-beta.36/{}",
+            "https://github.com/andro4411/nexora/releases/download/v0.1.0-beta.36/{}",
             update_artifact_name(&candidate.version)
         );
         let installer = installer.as_str();
