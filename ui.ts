@@ -2571,7 +2571,7 @@ export async function handleUiRequest(
     }
   }
 
-  // Explicit one-time migration for imported mobile personas. AliasMode cannot
+  // Explicit one-time migration for imported mobile personas. NEXORA cannot
   // reproduce a phone/tablet coherently with its desktop kernel, but the
   // account/session data remains useful. Preserve it while replacing only the
   // impossible device claim with the closest stable desktop persona.
