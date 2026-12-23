@@ -689,8 +689,8 @@ test("Manage on NobleProxy asks Cloud for the sign-in link and opens it; an olde
   expect(render(<NobleProxyButton outcome={null} busy={false} onClick={() => {}} />)).toContain(">Manage on NobleProxy ↗</button>");
 
   const failures: Array<[number, string, string]> = [
-    [403, "email_not_verified", "Verify your email in AliasMode first."],
-    [409, "email_not_verified", "Verify your email in AliasMode first."],
+    [403, "email_not_verified", "Verify your email in NEXORA first."],
+    [409, "email_not_verified", "Verify your email in NEXORA first."],
     [403, "owner_only", "Only the workspace owner can do this."],
     [503, "partner_unavailable", "NobleProxy is not available right now. Try again in a few minutes."],
     [502, "partner_unavailable", "NobleProxy is not available right now. Try again in a few minutes."],
