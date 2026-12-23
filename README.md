@@ -209,3 +209,5 @@ The `NEXORA Windows installer` GitHub Actions workflow prewarms Bun's Windows co
 
 
 The Windows installer is available from the `NEXORA-Setup` artifact produced by the `NEXORA Windows installer` workflow.
+
+The Windows build workflow applies the local-only profile storage patch before packaging.
