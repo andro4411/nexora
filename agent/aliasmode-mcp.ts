@@ -123,7 +123,7 @@ async function serve(): Promise<never> {
   const root = runtimeRoot();
   const node = nodeExecutable(root);
   const host = join(root, "agent", "mcp-host.mjs");
-  if (!existsSync(node) || !existsSync(host)) throw new Error("packaged AliasMode MCP runtime is incomplete");
+  if (!existsSync(node) || !existsSync(host)) throw new Error("packaged NEXORA MCP runtime is incomplete");
   const code = await runProcess(node, [host], childEnvironment({
     ALIASMODE_APP_VERSION: VERSION,
     ALIASMODE_DESKTOP_EXE: desktopExecutable(),
@@ -304,7 +304,7 @@ async function main(argv: string[]): Promise<void> {
   else if (command === "browser") result = await browser(args);
   else if (command === "playwright") result = await playwright(args);
   else if (command === "remote-mcp") result = await remoteMcp(args);
-  else throw new Error(`unknown AliasMode MCP command: ${command}`);
+  else throw new Error(`unknown NEXORA MCP command: ${command}`);
   process.stdout.write(`${JSON.stringify({ ok: true, result })}\n`);
 }
 
@@ -313,7 +313,7 @@ export async function runAgentHelper(argv: string[]): Promise<void> {
   try {
     await main(argv);
   } catch (error) {
-    const raw = error instanceof Error ? error.message : "AliasMode command failed";
+    const raw = error instanceof Error ? error.message : "NEXORA command failed";
     const message = raw.replace(/wss?:\/\/\S+/gi, "CDP endpoint").slice(0, 500);
     process.stdout.write(`${JSON.stringify({
       ok: false,
