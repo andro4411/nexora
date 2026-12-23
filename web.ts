@@ -7,7 +7,6 @@
  */
 
 import { dirname, join } from "node:path";
-import { pathToFileURL } from "node:url";
 import trayPanel from "./web/tray-panel.html";
 import index from "./web/index.html";
 import { profileDisplayNo, type Launcher } from "./launcher.ts";
@@ -17,7 +16,7 @@ import type { AppConfigStore } from "./app-config.ts";
 import type { CloudAuthRuntime } from "./cloud-auth.ts";
 import type { CloudConnectionRuntime } from "./cloud-connection.ts";
 import type { CloudBrowserLifecycle } from "./cloud-browser.ts";
-import { helperEnvironment, type McpTunnelLifecycle } from "./mcp-tunnel.ts";
+import type { McpTunnelLifecycle } from "./mcp-tunnel.ts";
 import type { PendingSyncRuntime } from "./pending-sync.ts";
 import type { StatePaths } from "./paths.ts";
 import {
@@ -33,8 +32,6 @@ import {
 import { handleUiRequest, type UiHealthMetadata } from "./ui.ts";
 import { ScriptLibrary, ScriptSupervisor, prefetchPythonFor } from "./scripts.ts";
 import { Scheduler } from "./scheduler.ts";
-import { AgentRunner, InProcessToolSession, McpHelperSession, cloudChat, ownModelChat, spawnMcpHelper } from "./agent-runner.ts";
-import { handleTrashRequest } from "./trash.ts";
 import { PythonRuntime } from "./python-runtime.ts";
 import { resolvePlaywrightRuntime } from "./playwright-runtime.ts";
 
@@ -312,37 +309,6 @@ export function serveDashboard(opts: DashboardServerOptions) {
   if (scripts) agentControlDeps.scripts = scripts;
   // The desktop app drives browsers through its packaged `aliasmode-mcp` helper; a source checkout
   // runs the same MCP host inside this server.
-  const packaged = resolvePlaywrightRuntime().kind === "packaged";
-  const agentControl = agentHub ?? new AgentControlHub(agentControlDeps);
-  const agent = opts.paths && (!packaged || scripts) ? new AgentRunner({
-    root: opts.paths.root,
-    scope: () => runtimeMode === "cloud" ? opts.cloudConnection?.accountId() : "local",
-    openTools: packaged
-      ? (filesDir) => new McpHelperSession(() => spawnMcpHelper(
-        join(dirname(process.execPath), process.platform === "win32" ? "aliasmode-mcp.exe" : "aliasmode-mcp"),
-        helperEnvironment(),
-        filesDir,
-      ))
-      // A computed path keeps the compiled sidecar from bundling the MCP host and Playwright.
-      : () => new InProcessToolSession(async () => (await import(pathToFileURL(join(import.meta.dir, "agent", "in-process-host.mjs")).href))
-        .connectInProcess(agentControl.connect())),
-    cloudChat: () => {
-      const client = runtimeMode === "cloud" && opts.cloudConnection?.accountId() ? opts.cloudConnection.client : undefined;
-      return client ? cloudChat((body, signal) => client.aiChat(body, signal)) : undefined;
-    },
-    ownChat: (settings) => ownModelChat(settings),
-    trash: async (operation, profileIds) => {
-      const response = await handleTrashRequest(new Request(`http://127.0.0.1/ui/api/trash${operation === "restore" ? "/restore" : ""}`, {
-        method: operation === "restore" ? "POST" : "GET",
-        ...(operation === "restore" ? { body: JSON.stringify({ ids: profileIds ?? [] }) } : {}),
-      }), store, launcher, { cloudBrowser: opts.cloudBrowser, cloudConnection: opts.cloudConnection, cloudAuth: opts.cloudAuth });
-      const body = await response.json() as Record<string, unknown>;
-      if (body.ok !== true) throw new Error(String(body.error ?? "Trash request failed"));
-      const { ok: _ok, ...result } = body;
-      return result;
-    },
-    log,
-  }) : undefined;
   if (library && python) {
     python.prune();
     // A user who already has a Python script gets the runtime before the first run.
@@ -373,7 +339,7 @@ export function serveDashboard(opts: DashboardServerOptions) {
     fetch: async (req, server) => {
       const reqUrl = new URL(req.url);
       if ((reqUrl.pathname.startsWith("/ui/api/tray/") || reqUrl.pathname === "/ui/api/scripts" || reqUrl.pathname.startsWith("/ui/api/scripts/")
-        || reqUrl.pathname === "/ui/api/agent" || reqUrl.pathname.startsWith("/ui/api/agent/"))
+        )
         && !isLoopbackAddress(server.requestIP(req)?.address)) {
         return Response.json({ ok: false, error: "loopback access only" }, { status: 403 });
       }
@@ -422,7 +388,6 @@ export function serveDashboard(opts: DashboardServerOptions) {
           mcpTunnel: opts.mcpTunnel,
           health: opts.health,
           scripts,
-          agent,
           runtimeMode,
         });
         if (ui) return ui;
@@ -439,6 +404,6 @@ export function serveDashboard(opts: DashboardServerOptions) {
   log(`dashboard + API on http://${hostname}:${server.port}  (UI at /, NEXORA Local API under /api; AdsPower-compatible)`);
   return Object.assign(server, {
     scriptBusy,
-    stopScripts: () => Promise.all([scheduler ? scheduler.shutdown() : scripts?.runner.shutdown(), agent?.shutdown()]).then(() => {}),
+    stopScripts: async () => { if (scheduler) await scheduler.shutdown(); else await scripts?.runner.shutdown(); },
   });
 }
