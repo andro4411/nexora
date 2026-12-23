@@ -57,7 +57,7 @@ export async function prepareMacosBundle(cwd = process.cwd()): Promise<void> {
 if (import.meta.main) {
   try {
     await prepareMacosBundle();
-    console.log("prepared AliasMode macOS bundle");
+    console.log("prepared NEXORA macOS bundle");
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
     process.exit(1);
