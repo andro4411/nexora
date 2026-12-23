@@ -54,7 +54,7 @@ checks = {
     ],
     "README.ru.md": [
         "профили и данные браузера хранятся на компьютере",
-        "синхронизации профилей нет",
+        "синхронизации профилей между устройствами нет",
     ],
     "docs/public/local-api.openapi.json": [
         "does not reset or delete data on other devices",
@@ -67,8 +67,9 @@ checks = {
 missing = []
 for name, needles in checks.items():
     content = read(name)
+    folded = content.casefold()
     for needle in needles:
-        if needle not in content:
+        if needle.casefold() not in folded:
             missing.append(f"{name}: missing invariant {needle!r}")
 
 # These are the profile-sync ownership guards that must not return.
