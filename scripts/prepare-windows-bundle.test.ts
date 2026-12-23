@@ -17,7 +17,8 @@ test("the installed bundle includes both the sidecar and the MCP launcher", () =
   expect(tauri.bundle.externalBin).toEqual(["binaries/aliasmode-sidecar", "binaries/aliasmode-mcp"]);
   const cargo = readFileSync(join(repo, "src-tauri", "Cargo.toml"), "utf8");
   expect(cargo).toContain('default-run = "aliasmode"');
-  expect(cargo).toContain('name = "aliasmode-mcp"\\npath = "src/bin/aliasmode-mcp.rs"');
+  expect(cargo).toContain('name = "aliasmode-mcp"');
+  expect(cargo).toContain('path = "src/bin/aliasmode-mcp.rs"');
   const launcher = readFileSync(join(repo, "src-tauri", "src", "bin", "aliasmode-mcp.rs"), "utf8");
   expect(launcher).toContain(`const MCP_MODE: &str = "${MCP_MODE}";`);
 });
@@ -111,7 +112,7 @@ test("Windows bundle preparation stages the sidecar, MCP launcher and local Play
     expect(readFileSync(join(cwd, "src-tauri", "binaries", "aliasmode-sidecar-x86_64-pc-windows-msvc.exe"), "utf8")).toBe("sidecar");
     expect(readFileSync(join(cwd, "src-tauri", "binaries", "aliasmode-mcp-x86_64-pc-windows-msvc.exe"), "utf8")).toBe("mcp-helper");
     expect(JSON.parse(readFileSync(join(cwd, "src-tauri", "generated", "browser.json"), "utf8"))).toEqual(metadata);
-    expect(readFileSync(join(cwd, "src-tauri", "generated", "VERSION.txt"), "utf8")).toBe(`${NEXORA_VERSION}\\n`);
+    expect(readFileSync(join(cwd, "src-tauri", "generated", "VERSION.txt"), "utf8")).toBe(`${NEXORA_VERSION}\n`);
   } finally {
     rmSync(cwd, { recursive: true, force: true });
   }
