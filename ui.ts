@@ -66,7 +66,6 @@ import type { Scheduler } from "./scheduler.ts";
 import { AgentError, type AgentRunner } from "./agent-runner.ts";
 import type { PythonRuntime } from "./python-runtime.ts";
 import { runtimeDownloads } from "./runtime-download.ts";
-import { loadServices } from "./services-directory.ts";
 import { newIdentityErrorStatus, startNewIdentity } from "./new-identity.ts";
 import { payerDeviceId } from "./payer-device.ts";
 
@@ -615,7 +614,6 @@ export interface UiRuntimeOptions {
   timezoneFetch?: FetchLike;
   proxyCheck?: (proxy: ProxySpec) => Promise<ProxyCheckResult>;
   extensionFetch?: ExtensionFetch;
-  servicesFetch?: typeof fetch;
   /** Sets cookies in an open browser. Defaults to Playwright's addCookies. */
   setCookies?: (ws: string, cookies: CookieRecord[]) => Promise<void>;
   /** Mode whose runtimes were wired when this process started. */
@@ -878,21 +876,6 @@ export async function handleUiRequest(
     return noStoreJson({ ok: true, language });
   }
 
-  // The Services page asks for its list only when it opens.
-  if (pathname === "/ui/api/services" && req.method === "GET") {
-    return noStoreJson(await loadServices(options.servicesFetch));
-  }
-
-  if (pathname === "/ui/api/services/visibility" && req.method === "POST") {
-    const rejected = rejectUntrustedJsonMutation(req);
-    if (rejected) return rejected;
-    if (!options.appConfig) return noStoreJson({ ok: false, error: "app configuration is unavailable" }, 503);
-    const body = (await req.json().catch(() => ({}))) as { hidden?: unknown };
-    if (typeof body.hidden !== "boolean") return noStoreJson({ ok: false, error: "hidden must be true or false" }, 400);
-    const config = options.appConfig.write({ ...options.appConfig.read(), servicesHidden: body.hidden });
-    return noStoreJson({ ok: true, hidden: config.servicesHidden === true });
-  }
-
   if (pathname === "/ui/api/cloud-events" && req.method === "GET") {
     return Response.json(
       { events: normalizeCloudDiagnostics(options.cloudBrowser?.diagnostics?.() ?? []) },
@@ -945,7 +928,7 @@ export async function handleUiRequest(
       const cloudUrl = options.defaultCloudUrl;
       if (body.mode === "cloud" && !cloudUrl) {
         return Response.json(
-          { ok: false, error: "AliasMode Cloud is not configured in this build" },
+          { ok: false, error: "NEXORA Cloud is not configured in this build" },
           { status: 503 },
         );
       }
@@ -962,7 +945,7 @@ export async function handleUiRequest(
 
   if (pathname === "/ui/api/cloud-auth" && req.method === "GET") {
     if (!options.cloudAuth) {
-      return Response.json({ ok: false, error: "AliasMode Cloud authentication is unavailable" }, { status: 503 });
+      return Response.json({ ok: false, error: "NEXORA Cloud authentication is unavailable" }, { status: 503 });
     }
     const state = options.cloudAuth.state();
     if (!state.authenticated || !options.cloudConnection?.accountId()) {
@@ -978,7 +961,7 @@ export async function handleUiRequest(
 
   if (pathname.startsWith("/ui/api/cloud-auth/") && req.method === "POST") {
     if (!options.cloudAuth) {
-      return Response.json({ ok: false, error: "AliasMode Cloud authentication is unavailable" }, { status: 503 });
+      return Response.json({ ok: false, error: "NEXORA Cloud authentication is unavailable" }, { status: 503 });
     }
     const rejected = rejectUntrustedJsonMutation(req);
     if (rejected) return rejected;
@@ -1055,7 +1038,7 @@ export async function handleUiRequest(
           return Response.json({ ok: false, error: "email and password are required" }, { status: 400 });
         }
         if (!options.cloudConnection) {
-          return Response.json({ ok: false, error: "AliasMode Cloud connection is unavailable" }, { status: 503 });
+          return Response.json({ ok: false, error: "NEXORA Cloud connection is unavailable" }, { status: 503 });
         }
         if (!options.cloudAuth.canSignIn()) {
           return Response.json(
@@ -1194,7 +1177,7 @@ export async function handleUiRequest(
       }
       if (pathname === "/ui/api/cloud-auth/accept-legal") {
         if (!options.cloudConnection) {
-          return Response.json({ ok: false, error: "AliasMode Cloud connection is unavailable" }, { status: 503 });
+          return Response.json({ ok: false, error: "NEXORA Cloud connection is unavailable" }, { status: 503 });
         }
         const status = await options.cloudConnection.client.status();
         if (!transitionCurrent()) {
@@ -1257,10 +1240,10 @@ export async function handleUiRequest(
 
   if (pathname === "/ui/api/cloud-connector" && req.method === "POST") {
     if (!options.cloudConnection) {
-      return noStoreJson({ ok: false, error: "AliasMode Cloud connection is unavailable" }, 503);
+      return noStoreJson({ ok: false, error: "NEXORA Cloud connection is unavailable" }, 503);
     }
     if (!options.cloudConnection.accountId() || !options.cloudConnection.deviceId()) {
-      return noStoreJson({ ok: false, error: "AliasMode Cloud authentication is required" }, 401);
+      return noStoreJson({ ok: false, error: "NEXORA Cloud authentication is required" }, 401);
     }
     const rejected = rejectUntrustedJsonMutation(req);
     if (rejected) {
@@ -1271,7 +1254,7 @@ export async function handleUiRequest(
       const body = await req.json() as { action?: unknown; connectorId?: unknown };
       const cloud = options.cloudConnection.client;
       if (body.action === "create") {
-        const created = await cloud.createMcpConnector("AliasMode Settings");
+        const created = await cloud.createMcpConnector("NEXORA Settings");
         return noStoreJson({
           ok: true,
           state: "active",
@@ -1309,7 +1292,7 @@ export async function handleUiRequest(
   }
 
   if (pathname === "/ui/api/cloud-workspace" && (req.method === "GET" || req.method === "POST")) {
-    if (!options.cloudConnection) return Response.json({ ok: false, error: "AliasMode Cloud connection is unavailable" }, { status: 503 });
+    if (!options.cloudConnection) return Response.json({ ok: false, error: "NEXORA Cloud connection is unavailable" }, { status: 503 });
     try {
       const cloud = options.cloudConnection.client;
       if (req.method === "GET") {
@@ -1359,7 +1342,7 @@ export async function handleUiRequest(
   }
 
   if (pathname === "/ui/api/cloud-store" && (req.method === "GET" || req.method === "POST")) {
-    if (!options.cloudConnection) return noStoreJson({ ok: false, error: "AliasMode Cloud connection is unavailable" }, 503);
+    if (!options.cloudConnection) return noStoreJson({ ok: false, error: "NEXORA Cloud connection is unavailable" }, 503);
     const cloud = options.cloudConnection.client;
     try {
       if (req.method === "GET") {
@@ -1419,49 +1402,6 @@ export async function handleUiRequest(
       return noStoreJson({ ok: false, error: "unknown Cloud store action" }, 400);
     } catch (error) {
       // An older Cloud has no wallet or store yet: the app keeps the outside offer link.
-      if (req.method === "GET" && error instanceof CloudApiError && error.status === 404) return noStoreJson({ ok: true, available: false });
-      const status = error instanceof CloudApiError
-        ? error.status
-        : error instanceof CloudRequestError ? 502 : 400;
-      return noStoreJson({ ok: false, error: msg(error), ...(error instanceof CloudApiError ? { code: error.code } : {}) }, status);
-    }
-  }
-
-  const supportProfileRoute = pathname === "/ui/api/cloud-support/profile" && req.method === "PATCH";
-  const supportMonthlyRoute = pathname === "/ui/api/cloud-support/monthly" && req.method === "DELETE";
-  if (supportProfileRoute || supportMonthlyRoute || (pathname === "/ui/api/cloud-support" && (req.method === "GET" || req.method === "POST"))) {
-    if (!options.cloudConnection) return noStoreJson({ ok: false, error: "AliasMode Cloud connection is unavailable" }, 503);
-    const cloud = options.cloudConnection.client;
-    try {
-      if (req.method === "GET") return noStoreJson({ ...await cloud.getSupport(), available: true });
-      const rejected = rejectUntrustedJsonMutation(req);
-      if (rejected) return rejected;
-      if (supportMonthlyRoute) return noStoreJson(await cloud.cancelSupportMonthly());
-      const body = await req.json() as Record<string, unknown>;
-      // Only the profile fields Cloud knows, with the right types, go on; Cloud checks their lengths and URLs.
-      const profile = {
-        ...(typeof body.displayName === "string" ? { displayName: body.displayName } : {}),
-        ...(typeof body.public === "boolean" ? { public: body.public } : {}),
-        ...(typeof body.telegram === "string" ? { telegram: body.telegram } : {}),
-        ...(typeof body.linkUrl === "string" ? { linkUrl: body.linkUrl } : {}),
-        ...(typeof body.logoUrl === "string" ? { logoUrl: body.logoUrl } : {}),
-      };
-      if (supportProfileRoute) {
-        const listing = body.directory as Record<string, unknown> | undefined;
-        const directory = listing && typeof listing.name === "string" && typeof listing.description === "string" && typeof listing.url === "string"
-          ? { directory: { name: listing.name, description: listing.description, url: listing.url } } : {};
-        return noStoreJson(await cloud.updateSupportProfile({ ...profile, ...directory }));
-      }
-      const amountCents = Number.isSafeInteger(body.amountCents) && Number(body.amountCents) >= 100 ? Number(body.amountCents) : null;
-      const method = body.method === "balance" || body.method === "card" || body.method === "crypto" ? body.method : null;
-      const source = storeSrc(body.source);
-      if (!amountCents || !method || !source) return noStoreJson({ ok: false, error: "Enter an amount, a payment method and a source" }, 400);
-      const deviceId = method === "balance" ? undefined : await payerDeviceId(options.paths?.database);
-      return noStoreJson(await cloud.createSupport({
-        amountCents, method, source, ...profile, ...(body.monthly === true ? { monthly: true } : {}), ...(deviceId ? { deviceId } : {}),
-      }));
-    } catch (error) {
-      // An older Cloud has no support yet: the app links to aliasmode.com/supporters/ instead.
       if (req.method === "GET" && error instanceof CloudApiError && error.status === 404) return noStoreJson({ ok: true, available: false });
       const status = error instanceof CloudApiError
         ? error.status
@@ -1596,7 +1536,7 @@ export async function handleUiRequest(
     // Create a new profile: unique id → unique seed → unique fingerprint/UA.
     try {
       const input = (await req.json()) as NewProfileInput;
-      if (remote && input.chromiumRuntime) throw new Error("AliasMode Chromium is unavailable in legacy Remote mode");
+      if (remote && input.chromiumRuntime) throw new Error("NEXORA Chromium is unavailable in legacy Remote mode");
       if (remote) {
         const { id } = await remote.createProfile(input);
         return Response.json({ ok: true, id });
@@ -1827,7 +1767,7 @@ export async function handleUiRequest(
     const full = format !== "csv";
     if (options.cloudBrowser && !options.cloudConnection && !remote) {
       return Response.json(
-        { ok: false, error: "AliasMode Cloud connection is unavailable" },
+        { ok: false, error: "NEXORA Cloud connection is unavailable" },
         { status: 503 },
       );
     }
@@ -2009,7 +1949,7 @@ export async function handleUiRequest(
       }
       if (options.cloudBrowser) {
         if (!options.cloudConnection) {
-          return Response.json({ ok: false, error: "AliasMode Cloud connection is unavailable" }, { status: 503 });
+          return Response.json({ ok: false, error: "NEXORA Cloud connection is unavailable" }, { status: 503 });
         }
         const editor = new CloudProfileEditor(options.cloudConnection.client, store, options.timezoneFetch);
         // Cloud writes are separate versioned requests, not a Local transaction.
@@ -2378,7 +2318,7 @@ export async function handleUiRequest(
           live++;
         } else if (options.cloudBrowser) {
           if (!options.cloudConnection) {
-            errors.push({ id, error: "AliasMode Cloud connection is unavailable", status: 503 });
+            errors.push({ id, error: "NEXORA Cloud connection is unavailable", status: 503 });
             continue;
           }
           // A newer session this device still has to upload would be replaced by the Cloud copy.
@@ -2519,7 +2459,7 @@ export async function handleUiRequest(
         return Response.json({ ok: true, profile: { ...profileEditView(live), liveEdit: true } });
       }
       if (!options.cloudConnection) {
-        return Response.json({ ok: false, error: "AliasMode Cloud connection is unavailable" }, { status: 503 });
+        return Response.json({ ok: false, error: "NEXORA Cloud connection is unavailable" }, { status: 503 });
       }
       try {
         const editor = new CloudProfileEditor(options.cloudConnection.client, store, options.timezoneFetch);
@@ -2588,7 +2528,7 @@ export async function handleUiRequest(
           );
         }
         if (!options.cloudConnection) {
-          return Response.json({ ok: false, error: "AliasMode Cloud connection is unavailable" }, { status: 503 });
+          return Response.json({ ok: false, error: "NEXORA Cloud connection is unavailable" }, { status: 503 });
         }
         const editor = new CloudProfileEditor(options.cloudConnection.client, store, options.timezoneFetch);
         await editor.save(id, body.expectedVersion as number, set);
