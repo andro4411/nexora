@@ -60,7 +60,14 @@ export class AppConfigStore {
 
   read(): AppConfig {
     if (!existsSync(this.path)) return { ...DEFAULT_CONFIG };
-    return parseAppConfig(JSON.parse(readFileSync(this.path, "utf8")));
+    const saved = JSON.parse(readFileSync(this.path, "utf8")) as Record<string, unknown>;
+    const normalized = parseAppConfig(saved);
+    // Persist the one-time migration too: old Cloud endpoints must not remain
+    // in the current local workspace configuration after the next start.
+    if (saved.mode !== "local" || Object.hasOwn(saved, "cloudUrl")) {
+      return this.write(normalized);
+    }
+    return normalized;
   }
 
   write(config: AppConfig): AppConfig {
