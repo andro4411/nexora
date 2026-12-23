@@ -64,7 +64,6 @@ import {
   requestCloudPasswordReset,
   resendCloudSignUp,
   verifyCloudSignUp,
-  selectAppMode,
   fetchProfiles,
   serialLoader,
   fetchHealth,
@@ -682,44 +681,6 @@ function PlatformPicker({ value, onChange }: { value: string; onChange: (v: stri
       {KNOWN_PLATFORMS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
       <option value="__new__">{t("➕ New platform…")}</option>
     </select>
-  );
-}
-
-function ModeSwitchConfirmation({
-  mode,
-  busy,
-  error,
-  onConfirm,
-  onCancel,
-}: {
-  mode: "local" | "cloud";
-  busy: boolean;
-  error: string | null;
-  onConfirm: () => void;
-  onCancel: () => void;
-}) {
-  const toLocal = mode === "local";
-  return (
-    <div className="modal-backdrop" onClick={onCancel}>
-      <div className="modal mode-confirm" role="dialog" aria-modal="true" aria-labelledby="mode-confirm-title" onClick={(event) => event.stopPropagation()}>
-        <div className="modal-head" id="mode-confirm-title">Switch to {toLocal ? "Local" : "Cloud"}?</div>
-        <div className="modal-body">
-          <p>
-            {toLocal
-              ? "Cloud services will be disconnected. Your profiles and browser data remain on this computer."
-              : "Your profiles and browser data remain on this computer. Cloud mode only enables optional account and workspace services."}
-          </p>
-          <p className="hint">NEXORA saves and closes active browsers, then restarts automatically.</p>
-          {error && <div className="modal-err" role="alert">{error}</div>}
-        </div>
-        <div className="modal-foot">
-          <button className="btn ghost" type="button" disabled={busy} onClick={onCancel}>Cancel</button>
-          <button className="btn primary" type="button" disabled={busy} onClick={onConfirm}>
-            {busy ? "Switching…" : `Switch to ${toLocal ? "Local" : "Cloud"}`}
-          </button>
-        </div>
-      </div>
-    </div>
   );
 }
 
@@ -1438,8 +1399,6 @@ function App() {
   const [accessTarget, setAccessTarget] = useState<{ kind: "folder" | "profile"; id: string; name: string; folder: string } | null>(null);
   const [appMode, setAppMode] = useState<AppModeConfig | null>(null);
   useEffect(() => { setSharedOnly(false); }, [appMode?.mode]);
-  const [modeBusy, setModeBusy] = useState(false);
-  const [modeErr, setModeErr] = useState<string | null>(null);
   const [restartRequired, setRestartRequired] = useState(false);
   // "profiles" is the roster; "settings" replaces it in the same content area
   // rather than opening a dialog — Settings outgrew a modal. New profile and
@@ -1460,7 +1419,6 @@ function App() {
   const [cloudEvents, setCloudEvents] = useState<CloudDiagnosticEvent[]>([]);
   const [cloudEventsBusy, setCloudEventsBusy] = useState(false);
   const [cloudEventsErr, setCloudEventsErr] = useState<string | null>(null);
-  const [pendingMode, setPendingMode] = useState<"local" | "cloud" | null>(null);
   const [cloudAuth, setCloudAuth] = useState<CloudAuthState | null>(null);
   const [savedSessionPhase, setSavedSessionPhase] = useState<SavedSessionPhase>("restoring");
   const [scheduledRefreshPending, setScheduledRefreshPending] = useState(false);
@@ -1725,7 +1683,6 @@ function App() {
       if (event.key !== "Escape") return;
       if (accessTarget) { setAccessTarget(null); return; }
       if (movingFolder) { if (!folderMoveBusy) setMovingFolder(null); return; }
-      if (pendingMode) { if (!modeBusy) setPendingMode(null); return; }
       if (logView || logErr) { setLogView(null); setLogErr(null); return; }
       if (showUpdate) { setShowUpdate(false); return; }
       if (showBulk) { closeBulk(); return; }
@@ -2008,38 +1965,6 @@ function App() {
     setRemoteMcpTokenVisible(false);
     setRemoteMcpCopied(null);
     setView("profiles");
-  };
-
-  const chooseMode = async (mode: "local" | "cloud"): Promise<boolean> => {
-    setModeBusy(true);
-    setModeErr(null);
-    try {
-      const result = await selectAppMode(mode);
-      setAppMode(result.config);
-      const needsRestart = result.restartRequired === true;
-      setRestartRequired(needsRestart);
-      const invoke = desktopInvoke();
-      if (needsRestart && invoke) await invoke("restart_after_mode_change");
-      return true;
-    } catch (error) {
-      setModeErr(error instanceof Error ? error.message : String(error));
-      return false;
-    } finally {
-      setModeBusy(false);
-    }
-  };
-
-  const requestModeSwitch = (mode: "local" | "cloud") => {
-    setModeErr(null);
-    setPendingMode(mode);
-  };
-
-  const confirmModeSwitch = async () => {
-    if (!pendingMode) return;
-    if (await chooseMode(pendingMode)) {
-      setPendingMode(null);
-      closeAccountSettings();
-    }
   };
 
   const restoreSavedSession = async (startup: boolean) => {
@@ -3664,161 +3589,29 @@ function App() {
       ? describeDesktopUpdateResult(desktopUpdateResult, t)
       : null;
 
-  if (!appMode || !workspaceReady || restartRequired) {
+  if (!appMode || restartRequired) {
     return (
-      <>
-        <main className="onboarding">
+      <main className="onboarding">
         <section className="onboarding-card" aria-labelledby="onboarding-title">
-          <div className="onboarding-brand"><NexoraMark />NEXORA <span>by Xreacher</span></div>
+          <div className="onboarding-brand"><NexoraMark />NEXORA</div>
           {restartRequired ? (
             <>
-              <h1 id="onboarding-title">{appMode?.mode === "cloud" ? t("Switching to Cloud mode") : t("Switching to Local mode")}</h1>
-              {desktopInvoke() ? (
-                <>
-                  <p role="status">{t("NEXORA restarts to finish the switch.")}</p>
-                  {modeErr && <div className="mode-error" role="alert">{modeErr}</div>}
-                  <button className="mode-primary" type="button" onClick={() => void desktopInvoke()?.("restart_after_mode_change").catch((error) => setModeErr(String(error)))}>{t("Restart NEXORA")}</button>
-                </>
-              ) : (
-                <>
-                  <p>{t("Quit and reopen NEXORA to finish the switch.")}</p>
-                  {modeErr && <div className="mode-error" role="alert">{modeErr}</div>}
-                  <button className="mode-primary" type="button" onClick={() => window.close()}>{t("Quit NEXORA")}</button>
-                </>
-              )}
-            </>
-          ) : appMode?.mode === "cloud" ? (
-            cloudAuth?.authenticated ? (
-              <>
-                <h1 id="onboarding-title">{t("Review the Cloud terms")}</h1>
-                <p>{t("Accept the terms to start using NEXORA Cloud.")}</p>
-                <div className="auth-actions">
-                  <a href="https://aliasmode.com/terms/" target="_blank" rel="noreferrer">{t("Terms")}</a>
-                  <a href="https://aliasmode.com/privacy/" target="_blank" rel="noreferrer">{t("Privacy")}</a>
-                  <a href="https://aliasmode.com/acceptable-use/" target="_blank" rel="noreferrer">{t("Acceptable Use")}</a>
-                </div>
-                {authErr && <div className="mode-error" role="alert">{authErr}</div>}
-                <button
-                  className="mode-primary"
-                  type="button"
-                  disabled={authBusy || !cloudAuth.legal}
-                  onClick={() => void acceptCurrentLegal()}
-                >
-                  {authBusy ? t("Working…") : cloudAuth.legal ? t("Accept and continue to Cloud") : t("Checking workspace…")}
-                </button>
-                {modeErr && <div className="mode-error" role="alert">{modeErr}</div>}
-              </>
-            ) : savedSessionPhase === "restoring" ? (
-              <>
-                <span className="onboarding-progress" aria-hidden="true" />
-                <h1 id="onboarding-title">{t("Restoring saved session")}</h1>
-                <p role="status">{t("Checking the saved Cloud session on this device…")}</p>
-              </>
-            ) : savedSessionPhase === "retryable-failure" ? (
-              <>
-                <h1 id="onboarding-title">{t("Restoring saved session")}</h1>
-                <p>{t("The saved session is still on this device. Reconnect and try again.")}</p>
-                {authErr && <div className="mode-error" role="alert">{authErr}</div>}
-                <div className="auth-actions">
-                  <button className="mode-primary" type="button" disabled={authBusy} onClick={() => void restoreSavedSession(true)}>{t("Try again")}</button>
-                  <button className="mode-secondary" type="button" disabled={authBusy} onClick={() => void signInInstead()}>{t("Sign in instead")}</button>
-                </div>
-              </>
-            ) : localPrompt ? (
-              <>
-                <h1 id="onboarding-title">{t("Continue without Cloud?")}</h1>
-                <p>{t("Local profiles stay on this computer only. They do not sync across your devices. You can switch to Cloud later in Settings.")}</p>
-                {modeErr && <div className="mode-error" role="alert">{modeErr}</div>}
-                <div className="local-choice">
-                  <button className="mode-primary" type="button" disabled={modeBusy} onClick={() => { setModeErr(null); setLocalPrompt(false); }}>{t("Back to Cloud sign-in")}</button>
-                  <button className="mode-secondary" type="button" disabled={modeBusy} onClick={() => void chooseMode("local")}>{modeBusy ? t("Switching…") : t("Continue locally")}</button>
-                </div>
-              </>
-            ) : authView === "verify" ? (
-              <>
-                <h1 id="onboarding-title">{t("Check your email")}</h1>
-                <p>{t("Enter the 6-digit code we sent to {email}.", { email: confirmationEmail })}</p>
-                <form className="auth-form" onSubmit={(event) => { event.preventDefault(); void submitCloudAuth(); }}>
-                  <label>{t("Confirmation code")}
-                    <input
-                      className="code-input"
-                      inputMode="numeric"
-                      autoComplete="one-time-code"
-                      autoFocus
-                      required
-                      value={authCode}
-                      onChange={(event) => setAuthCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
-                    />
-                  </label>
-                  {authErr && <div className="mode-error" role="alert">{authErr}</div>}
-                  {authNotice && <div className="auth-notice" role="status">{authNotice}</div>}
-                  <button className="mode-primary" type="submit" disabled={authBusy || authCode.length !== 6}>{authBusy ? t("Working…") : t("Confirm and sign in")}</button>
-                </form>
-                <div className="auth-actions">
-                  <button type="button" disabled={authBusy} onClick={() => void resendConfirmation()}>{t("Send a new code")}</button>
-                  <button type="button" disabled={authBusy} onClick={() => { setAuthErr(null); setAuthNotice(null); setAuthView("signin"); }}>{t("Back to sign in")}</button>
-                </div>
-                <p className="auth-hint">{t("Did not get it? Check your spam folder, or send a new code. If the email has a link instead of a code, open it, then sign in.")}</p>
-              </>
-            ) : (
-              <>
-                <h1 id="onboarding-title">{authView === "signin" ? t("Sign in to NEXORA Cloud") : t("Create your Cloud account")}</h1>
-                <p>{t("Sync your profiles across your computers and work with your team.")}</p>
-                <form className="auth-form" onSubmit={(event) => { event.preventDefault(); void submitCloudAuth(); }}>
-                  <label>{t("Email")}<input type="email" autoComplete="email" required value={authEmail} onChange={(event) => setAuthEmail(event.target.value)} /></label>
-                  <label>{t("Password")}<input type="password" autoComplete={authView === "signin" ? "current-password" : "new-password"} required value={authPassword} onChange={(event) => setAuthPassword(event.target.value)} /></label>
-                  {authErr && <div className="mode-error" role="alert">{authErr}</div>}
-                  {authNotice && <div className="auth-notice" role="status">{authNotice}</div>}
-                  <button className="mode-primary" type="submit" disabled={authBusy}>{authBusy ? t("Working…") : authView === "signin" ? t("Sign in") : t("Create account")}</button>
-                </form>
-                <div className="auth-actions">
-                  <button type="button" onClick={() => { setAuthErr(null); setAuthNotice(null); setAuthView(authView === "signin" ? "signup" : "signin"); }}>
-                    {authView === "signin" ? t("Create an account") : t("Back to sign in")}
-                  </button>
-                  {authView === "signin" && <button type="button" disabled={authBusy} onClick={() => void forgotPassword()}>{t("Forgot password?")}</button>}
-                </div>
-                {modeErr && <div className="mode-error" role="alert">{modeErr}</div>}
-                <button type="button" className="continue-local" disabled={authBusy} onClick={() => { setModeErr(null); setLocalPrompt(true); }}>{t("Continue locally instead")}</button>
-              </>
-            )
-          ) : appMode ? (
-            <>
-              <h1 id="onboarding-title">{t("How do you want to use NEXORA?")}</h1>
-              <p>{t("Choose where browser profiles live for this installation.")}</p>
-              <div className="mode-options">
-                <button className="mode-option primary" type="button" disabled={modeBusy} onClick={() => chooseMode("cloud")}>
-                  <span className="badge"><Icon name="cloud" className="lg" /></span>
-                  <strong>NEXORA Cloud</strong>
-                  <span>{t("Sync your profiles across your computers and work with your team.")}</span>
-                </button>
-                <button className="mode-option" type="button" disabled={modeBusy} onClick={() => chooseMode("local")}>
-                  <span className="badge"><Icon name="laptop" className="lg" /></span>
-                  <strong>NEXORA Local</strong>
-                  <span>{t("No account. Profile data stays on this computer and analytics is off.")}</span>
-                </button>
-              </div>
-              {modeErr && <div className="mode-error" role="alert">{modeErr}</div>}
+              <h1 id="onboarding-title">{t("Restart NEXORA")}</h1>
+              <p role="status">{t("NEXORA restarts to finish the switch.")}</p>
+              <button className="mode-primary" type="button" onClick={() => void desktopInvoke()?.("restart_after_mode_change").catch((error) => setConnErr(String(error)))}>
+                {t("Restart NEXORA")}
+              </button>
             </>
           ) : (
             <>
               {!connErr && <span className="onboarding-progress" aria-hidden="true" />}
               <h1 id="onboarding-title">{t("Starting NEXORA")}</h1>
-              <p>{connErr ?? t("Loading your configuration…")}</p>
+              <p>{connErr ?? t("Loading your local workspace…")}</p>
               {connErr && <button className="mode-primary" type="button" onClick={() => window.location.reload()}>{t("Try again")}</button>}
             </>
           )}
-          </section>
-        </main>
-        {pendingMode && (
-          <ModeSwitchConfirmation
-            mode={pendingMode}
-            busy={modeBusy}
-            error={modeErr}
-            onConfirm={() => void confirmModeSwitch()}
-            onCancel={() => { if (!modeBusy) setPendingMode(null); }}
-          />
-        )}
-      </>
+        </section>
+      </main>
     );
   }
 
@@ -4046,7 +3839,6 @@ function App() {
           </button>
           <p className="footer-mark" aria-hidden="true">NEXORA</p>
         </div>
-        {modeErr && <div className="mode-error" role="alert">{modeErr}</div>}
       </aside>
 
       <div className="main">
@@ -5088,7 +4880,6 @@ function App() {
           </section>
             </>
           )}
-          {modeErr && <div className="modal-err" role="alert"><Icon name="alert" className="sm" />{t(modeErr)}</div>}
         </div>
       </div>
       ) : null}
@@ -5116,16 +4907,6 @@ function App() {
             <div className="modal-foot"><button className="btn ghost" type="button" onClick={() => { setLogView(null); setLogErr(null); }}>{t("Close")}</button></div>
           </div>
         </div>
-      )}
-
-      {pendingMode && (
-        <ModeSwitchConfirmation
-          mode={pendingMode}
-          busy={modeBusy}
-          error={modeErr}
-          onConfirm={() => void confirmModeSwitch()}
-          onCancel={() => { if (!modeBusy) setPendingMode(null); }}
-        />
       )}
 
       {pendingView && (
