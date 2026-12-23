@@ -74,13 +74,13 @@ jobs:
           python scripts/verify-nexora-local-only.py
           if ($LASTEXITCODE -ne 0) { throw "Local-only profile storage verification failed" }
 
-      - name: Repair Windows application icons
+      - name: Generate NEXORA app and installer artwork
         shell: pwsh
         run: |
           python -m pip install --disable-pip-version-check --quiet Pillow==11.2.1
           if ($LASTEXITCODE -ne 0) { throw "Could not install Pillow" }
-          python scripts/repair-windows-icons.py
-          if ($LASTEXITCODE -ne 0) { throw "Could not repair Tauri icons" }
+          python scripts/generate-nexora-brand-assets.py
+          if ($LASTEXITCODE -ne 0) { throw "Could not generate NEXORA artwork" }
 
       - name: Build NSIS installer
         run: bun run desktop:build:nsis
