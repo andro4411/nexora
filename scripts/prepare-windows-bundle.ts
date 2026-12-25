@@ -200,9 +200,6 @@ export async function prepareWindowsBundle(
 
   await (options.compileSidecar ?? ((output) => compileSidecar(cwd, output)))(sidecar);
   if (!statSync(sidecar).isFile()) throw new Error("sidecar compiler did not create the expected Windows executable");
-  await (options.compileMcpHelper ?? ((output) => compileMcpLauncher(cwd, output)))(mcpHelper);
-  if (!statSync(mcpHelper).isFile()) throw new Error("MCP launcher compiler did not create the expected Windows executable");
-
   if (options.installNode) {
     await options.installNode(playwrightRoot);
   } else {
@@ -222,6 +219,11 @@ export async function prepareWindowsBundle(
   }
   if (!statSync(join(playwrightRoot, "node", "node.exe")).isFile()) throw new Error("official Node runtime is incomplete");
   stageAgentRuntime(cwd, playwrightRoot);
+
+  // Tauri validates configured resource paths while Cargo compiles the MCP launcher,
+  // so stage the complete Playwright resource tree before compiling that helper.
+  await (options.compileMcpHelper ?? ((output) => compileMcpLauncher(cwd, output)))(mcpHelper);
+  if (!statSync(mcpHelper).isFile()) throw new Error("MCP launcher compiler did not create the expected Windows executable");
 
   const metadata: PreparedBrowserMetadata = { chromiumOnly: true };
   writeFileSync(join(generated, "browser.json"), `${JSON.stringify(metadata, null, 2)}\n`, "utf8");
