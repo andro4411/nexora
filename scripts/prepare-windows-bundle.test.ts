@@ -80,12 +80,17 @@ test("Windows bundle preparation stages the sidecar, MCP launcher and local Play
   mkdirSync(staging, { recursive: true });
   writeFileSync(join(staging, "stale"), "remove");
   try {
+    let mcpCompileSawStagedRuntime = false;
     const metadata = await prepareWindowsBundle({
       cwd,
       platform: "win32",
       arch: "x64",
       compileSidecar: async (output) => { writeFileSync(output, "sidecar"); },
-      compileMcpHelper: async (output) => { writeFileSync(output, "mcp-helper"); },
+      compileMcpHelper: async (output) => {
+        mcpCompileSawStagedRuntime = existsSync(join(cwd, "src-tauri", "resources", "playwright", "node", "node.exe"))
+          && existsSync(join(cwd, "src-tauri", "resources", "playwright", "agent", "mcp-host.mjs"));
+        writeFileSync(output, "mcp-helper");
+      },
       installNode: async (root) => {
         mkdirSync(join(root, "node"), { recursive: true });
         writeFileSync(join(root, "node", "node.exe"), "node");
@@ -93,6 +98,7 @@ test("Windows bundle preparation stages the sidecar, MCP launcher and local Play
     });
 
     expect(metadata).toEqual({ chromiumOnly: true });
+    expect(mcpCompileSawStagedRuntime).toBe(true);
     expect(existsSync(join(staging, "stale"))).toBe(false);
     expect(existsSync(join(cwd, "src-tauri", "resources", "firefox"))).toBe(false);
     expect(existsSync(join(cwd, "src-tauri", "resources", "cloakbrowser"))).toBe(false);
