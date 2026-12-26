@@ -369,6 +369,11 @@ export function serveDashboard(opts: DashboardServerOptions) {
       // bound beyond loopback, this ingestion route remains local-only.
       const health = automationHealthResponse(req, server.requestIP(req)?.address, opts.remote);
       if (health) return health;
+      if (req.method === "POST" && /^\/ui\/api\/profiles\/[^/]+\/open$/.test(reqUrl.pathname)) {
+        // First open may download, hash, and extract the pinned Chromium runtime.
+        // Bun's default request timeout closes the local API connection before that finishes.
+        server.timeout(req, 0);
+      }
       if (opts.cloudBrowser && req.method === "POST" && reqUrl.pathname === "/ui/api/profiles/update-file") {
         // A large batch must retain its result connection until all Cloud writes finish.
         server.timeout(req, 0);
