@@ -61,6 +61,7 @@ import { convertMobilePersonaToDesktop, editedProfileHardware, hostPlatformOs, i
 import { join, resolve, dirname } from "node:path";
 import { readdirSync, readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { validAgentAuthorization } from "./agent-control.ts";
+import { NEXORA_VERSION } from "./version.ts";
 import { ScriptError, prefetchPythonFor, type ScriptLibrary, type ScriptSupervisor } from "./scripts.ts";
 import type { Scheduler } from "./scheduler.ts";
 import type { PythonRuntime } from "./python-runtime.ts";
@@ -630,6 +631,15 @@ export async function handleUiRequest(
 ): Promise<Response | null> {
   const { pathname } = new URL(req.url);
   if (!pathname.startsWith("/ui/api/")) return null;
+
+  // The desktop parent verifies this endpoint before exposing the window.
+  // Keep it independent of launcher/store/hub state so readiness can be
+  // proven even when no browser profile has been opened yet.
+  if (pathname === "/ui/api/health") {
+    if (req.method !== "GET") return noStoreJson({ ok: false, error: "GET is required" }, 405);
+    const health = options.health ?? { version: NEXORA_VERSION, root: import.meta.dir };
+    return noStoreJson({ ok: true, ...health });
+  }
 
   if (pathname === "/ui/api/scripts" || pathname.startsWith("/ui/api/scripts/")) {
     const scripts = options.scripts;
