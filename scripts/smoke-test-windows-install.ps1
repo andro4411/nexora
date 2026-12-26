@@ -5,9 +5,45 @@ param(
 
 $ErrorActionPreference = "Stop"
 $installDir = Join-Path $env:ProgramFiles "NEXORA"
+$profileId = $null
+$dashboardPort = $null
+$browserPort = $null
+$app = $null
+$sidecar = $null
 
 if (Test-Path -LiteralPath $installDir) {
   throw "Smoke-test target already exists; refusing to remove it: $installDir"
+}
+
+if (-not ("NexoraWindowProbe" -as [type])) {
+  Add-Type @"
+using System;
+using System.Runtime.InteropServices;
+public static class NexoraWindowProbe {
+  [DllImport("user32.dll")]
+  public static extern bool IsWindowVisible(IntPtr hWnd);
+}
+"@
+}
+
+function Invoke-NexoraApi {
+  param(
+    [string]$BaseUrl,
+    [string]$Path,
+    [string]$Method = "GET",
+    [object]$Body = $null
+  )
+  $args = @{
+    Uri = "$BaseUrl$Path"
+    Method = $Method
+    TimeoutSec = 20
+    ErrorAction = "Stop"
+  }
+  if ($null -ne $Body) {
+    $args.ContentType = "application/json"
+    $args.Body = $Body | ConvertTo-Json -Depth 20 -Compress
+  }
+  return Invoke-RestMethod @args
 }
 
 $installer = (Resolve-Path -LiteralPath $InstallerPath).Path
@@ -28,66 +64,137 @@ foreach ($file in $required) {
   }
 }
 
-if (-not ("NexoraWindowProbe" -as [type])) {
-  Add-Type @"
-using System;
-using System.Runtime.InteropServices;
-public static class NexoraWindowProbe {
-  [DllImport("user32.dll")]
-  public static extern bool IsWindowVisible(IntPtr hWnd);
-}
-"@
-}
-
 $appPath = Join-Path $installDir "nexora.exe"
 $app = Start-Process -FilePath $appPath -WorkingDirectory $installDir -PassThru
 try {
-  $deadline = (Get-Date).AddSeconds(60)
-  $sidecarReady = $false
+  $deadline = (Get-Date).AddSeconds(90)
   $windowReady = $false
-
   while ((Get-Date) -lt $deadline) {
     $app.Refresh()
     if ($app.HasExited) {
       throw "NEXORA exited during startup with code $($app.ExitCode)"
     }
-
-    if (-not $sidecarReady) {
-      $sidecar = Get-Process -Name "nexora-sidecar" -ErrorAction SilentlyContinue |
-        Where-Object { $_.StartTime -ge $app.StartTime.AddSeconds(-2) } |
-        Select-Object -First 1
-      $sidecarReady = $null -ne $sidecar
-    }
-
     if (-not $windowReady -and $app.MainWindowHandle -ne 0) {
       $windowReady = [NexoraWindowProbe]::IsWindowVisible($app.MainWindowHandle)
     }
-
-    if ($sidecarReady -and $windowReady) {
-      break
-    }
+    if ($windowReady) { break }
     Start-Sleep -Seconds 1
   }
-
   $app.Refresh()
   if ($app.HasExited) {
     throw "NEXORA exited after startup with code $($app.ExitCode)"
-  }
-  if (-not $sidecarReady) {
-    throw "NEXORA main process stayed alive, but its local browser service did not start"
   }
   if (-not $windowReady) {
     throw "NEXORA did not create a visible main window"
   }
 
+  $sidecarDeadline = (Get-Date).AddSeconds(45)
+  while ((Get-Date) -lt $sidecarDeadline) {
+    $sidecar = Get-Process -Name "nexora-sidecar" -ErrorAction SilentlyContinue |
+      Where-Object { $_.StartTime -ge $app.StartTime.AddSeconds(-2) } |
+      Select-Object -First 1
+    if ($sidecar) { break }
+    Start-Sleep -Seconds 1
+  }
+  if (-not $sidecar) {
+    throw "NEXORA main window appeared, but its local browser service did not start"
+  }
+
+  # The sidecar can own more than one loopback listener. Identify the dashboard
+  # by its actual profiles API instead of assuming a port or listener ordering.
+  $dashboardDeadline = (Get-Date).AddSeconds(30)
+  while ((Get-Date) -lt $dashboardDeadline -and -not $dashboardPort) {
+    $listeners = @(Get-NetTCPConnection -State Listen -OwningProcess $sidecar.Id -ErrorAction SilentlyContinue)
+    foreach ($listener in $listeners) {
+      $baseUrl = "http://127.0.0.1:$($listener.LocalPort)"
+      try {
+        $roster = Invoke-NexoraApi -BaseUrl $baseUrl -Path "/ui/api/profiles"
+        if ($null -ne $roster.profiles) {
+          $dashboardPort = [int]$listener.LocalPort
+          break
+        }
+      } catch {
+        # Try the sidecar's next loopback listener.
+      }
+    }
+    if (-not $dashboardPort) { Start-Sleep -Seconds 1 }
+  }
+  if (-not $dashboardPort) {
+    throw "NEXORA window and sidecar started, but the local profiles API did not become ready"
+  }
+
+  $baseUrl = "http://127.0.0.1:$dashboardPort"
+  $page = Invoke-WebRequest -Uri "$baseUrl/" -TimeoutSec 20 -ErrorAction Stop
+  if ($page.StatusCode -ne 200 -or $page.Content -notmatch "<title>NEXORA</title>") {
+    throw "NEXORA dashboard did not return its expected HTML page"
+  }
+
+  $roster = Invoke-NexoraApi -BaseUrl $baseUrl -Path "/ui/api/profiles"
+  if ($null -eq $roster.profiles) {
+    throw "NEXORA profiles API returned an unexpected response"
+  }
+
+  $created = Invoke-NexoraApi -BaseUrl $baseUrl -Path "/ui/api/profiles" -Method "POST" -Body @{
+    name = "NEXORA Windows acceptance smoke"
+    chromiumRuntime = "aliasmode"
+  }
+  if (-not $created.ok -or -not $created.id) {
+    throw "NEXORA could not create a local Chromium profile: $($created | ConvertTo-Json -Compress)"
+  }
+  $profileId = [string]$created.id
+  Write-Host "Created temporary local Chromium profile: $profileId"
+
+  # This is the first real browser test: it downloads/verifies the pinned runtime
+  # if needed, launches Chromium, and exposes its DevTools endpoint.
+  $open = Invoke-NexoraApi -BaseUrl $baseUrl -Path "/ui/api/profiles/$profileId/open" -Method "POST"
+  if (-not $open.ok -or -not $open.port) {
+    throw "NEXORA could not launch the Chromium profile: $($open | ConvertTo-Json -Compress)"
+  }
+  $browserPort = [int]$open.port
+
+  $browserDeadline = (Get-Date).AddMinutes(8)
+  $browserVersion = $null
+  while ((Get-Date) -lt $browserDeadline) {
+    try {
+      $browserVersion = Invoke-RestMethod -Uri "http://127.0.0.1:$browserPort/json/version" -TimeoutSec 5 -ErrorAction Stop
+      if ($browserVersion.Browser -match "Chrome/") { break }
+      $browserVersion = $null
+    } catch {
+      Start-Sleep -Seconds 2
+    }
+  }
+  if (-not $browserVersion) {
+    throw "Chromium profile opened, but its DevTools endpoint did not become ready"
+  }
+
+  $targets = Invoke-RestMethod -Uri "http://127.0.0.1:$browserPort/json/list" -TimeoutSec 10 -ErrorAction Stop
+  $pageTargets = @($targets | Where-Object { $_.type -eq "page" })
+  if ($pageTargets.Count -lt 1) {
+    throw "Chromium started, but it did not create a browser page target"
+  }
+
   Write-Host "NEXORA installed in: $installDir"
-  Write-Host "NEXORA visible window title: $($app.MainWindowTitle)"
-  Write-Host "Installed NEXORA launched; main window and local service are running."
+  Write-Host "NEXORA dashboard: HTTP $($page.StatusCode), profiles API: OK"
+  Write-Host "Chromium runtime: $($browserVersion.Browser)"
+  Write-Host "Chromium page targets: $($pageTargets.Count)"
+  Write-Host "Installed NEXORA, dashboard, local profile creation and Chromium launch passed."
 } finally {
+  if ($dashboardPort -and $profileId) {
+    $baseUrl = "http://127.0.0.1:$dashboardPort"
+    if ($browserPort) {
+      try {
+        Invoke-NexoraApi -BaseUrl $baseUrl -Path "/ui/api/profiles/$profileId/close" -Method "POST" | Out-Null
+      } catch {}
+    }
+    try {
+      Invoke-NexoraApi -BaseUrl $baseUrl -Path "/ui/api/profiles/delete" -Method "POST" -Body @{ ids = @($profileId) } | Out-Null
+    } catch {}
+  }
   if ($app -and -not $app.HasExited) {
     Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
   }
   Get-Process -Name "nexora-sidecar" -ErrorAction SilentlyContinue |
+    Where-Object { $app -and $_.StartTime -ge $app.StartTime.AddSeconds(-2) } |
     Stop-Process -Force -ErrorAction SilentlyContinue
   Get-Process -Name "nexora-mcp" -ErrorAction SilentlyContinue |
     Stop-Process -Force -ErrorAction SilentlyContinue
