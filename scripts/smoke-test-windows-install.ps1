@@ -31,12 +31,13 @@ function Invoke-NexoraApi {
     [string]$BaseUrl,
     [string]$Path,
     [string]$Method = "GET",
-    [object]$Body = $null
+    [object]$Body = $null,
+    [int]$TimeoutSec = 20
   )
   $args = @{
     Uri = "$BaseUrl$Path"
     Method = $Method
-    TimeoutSec = 20
+    TimeoutSec = $TimeoutSec
     ErrorAction = "Stop"
   }
   if ($null -ne $Body) {
@@ -146,7 +147,7 @@ try {
 
   # This is the first real browser test: it downloads/verifies the pinned runtime
   # if needed, launches Chromium, and exposes its DevTools endpoint.
-  $open = Invoke-NexoraApi -BaseUrl $baseUrl -Path "/ui/api/profiles/$profileId/open" -Method "POST"
+  $open = Invoke-NexoraApi -BaseUrl $baseUrl -Path "/ui/api/profiles/$profileId/open" -Method "POST" -TimeoutSec 600
   if (-not $open.ok -or -not $open.port) {
     throw "NEXORA could not launch the Chromium profile: $($open | ConvertTo-Json -Compress)"
   }
