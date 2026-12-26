@@ -874,7 +874,7 @@ jobs:
           $ErrorActionPreference = "Stop"
           $smoke = Join-Path $env:RUNNER_TEMP "aliasmode-sidecar-smoke"
           New-Item -ItemType Directory -Force $smoke | Out-Null
-          Copy-Item ".\src-tauri\binaries\aliasmode-sidecar-x86_64-pc-windows-msvc.exe" "$smoke\aliasmode-sidecar.exe"
+          Copy-Item ".\src-tauri\binaries\nexora-sidecar-x86_64-pc-windows-msvc.exe" "$smoke\nexora-sidecar.exe"
           $env:ALIASMODE_PLAYWRIGHT_RUNTIME = (Resolve-Path ".\src-tauri\resources\playwright").Path
           $env:ALIASMODE_SESSION_LAUNCH = "0"
           foreach ($name in @("CLOAKBROWSER_BINARY_PATH", "CLOAKBROWSER_BINARY_SHA256")) {
@@ -883,7 +883,7 @@ jobs:
           # No CloakBrowser is bundled: the first Cloud profile downloads the pinned build on first use.
           Push-Location $smoke
           try {
-            & ".\aliasmode-sidecar.exe" __cloud-launcher-smoke --headless --state-root "$smoke\cloud-state"
+            & ".\nexora-sidecar.exe" __cloud-launcher-smoke --headless --state-root "$smoke\cloud-state"
             if ($LASTEXITCODE -ne 0) { throw "Cloud launcher smoke exited with code $LASTEXITCODE" }
           } finally {
             Pop-Location
@@ -917,7 +917,7 @@ jobs:
             if (-not $ready) { throw "CloakBrowser CDP endpoint did not become ready" }
             Push-Location $smoke
             try {
-              & ".\aliasmode-sidecar.exe" __sidecar-smoke --cdp-endpoint "http://127.0.0.1:9222" --state-root "$smoke\state"
+              & ".\nexora-sidecar.exe" __sidecar-smoke --cdp-endpoint "http://127.0.0.1:9222" --state-root "$smoke\state"
               if ($LASTEXITCODE -ne 0) { throw "compiled sidecar smoke exited with code $LASTEXITCODE" }
             } finally {
               Pop-Location
@@ -936,10 +936,10 @@ jobs:
           if (-not $betaDir -or -not $betaVersion) { throw "could not read the pinned AliasMode Chromium version" }
           Push-Location $smoke
           try {
-            & ".\aliasmode-sidecar.exe" __cloud-launcher-smoke --proxy-mismatch --headless --state-root "$smoke\proxy-mismatch-state"
+            & ".\nexora-sidecar.exe" __cloud-launcher-smoke --proxy-mismatch --headless --state-root "$smoke\proxy-mismatch-state"
             if ($LASTEXITCODE -ne 0) { throw "deterministic proxy mismatch smoke exited with code $LASTEXITCODE" }
             # A Cloud V3 payload must download and open AliasMode Chromium, not CloakBrowser.
-            & ".\aliasmode-sidecar.exe" __cloud-launcher-smoke --chromium-runtime aliasmode --headless --state-root "$smoke\cloud-beta-state"
+            & ".\nexora-sidecar.exe" __cloud-launcher-smoke --chromium-runtime aliasmode --headless --state-root "$smoke\cloud-beta-state"
             if ($LASTEXITCODE -ne 0) { throw "Cloud AliasMode Chromium smoke exited with code $LASTEXITCODE" }
             if (-not (Test-Path -LiteralPath "$smoke\cloud-beta-state\runtimes\$betaDir\$betaVersion.manifest" -PathType Leaf)) {
               throw "Cloud AliasMode Chromium smoke did not install the pinned runtime"
