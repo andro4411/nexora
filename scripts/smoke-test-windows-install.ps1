@@ -138,24 +138,53 @@ try {
 
   # The sidecar can own more than one loopback listener. Identify the dashboard
   # by its actual profiles API instead of assuming a port or listener ordering.
-  $dashboardDeadline = (Get-Date).AddSeconds(30)
+  $dashboardDeadline = (Get-Date).AddSeconds(90)
   while ((Get-Date) -lt $dashboardDeadline -and -not $dashboardPort) {
-    $listeners = @(Get-NetTCPConnection -State Listen -OwningProcess $sidecar.Id -ErrorAction SilentlyContinue)
-    foreach ($listener in $listeners) {
-      $baseUrl = "http://127.0.0.1:$($listener.LocalPort)"
-      try {
-        $roster = Invoke-NexoraApi -BaseUrl $baseUrl -Path "/ui/api/profiles"
-        if ($null -ne $roster.profiles) {
-          $dashboardPort = [int]$listener.LocalPort
-          break
+    # The sidecar writes its bound dashboard port to its persistent log after Bun.serve is ready.
+    $logRoots = @()
+    if ($env:APPDATA) { $logRoots += (Join-Path $env:APPDATA "com.aliasmode.desktop\logs") }
+    if ($env:LOCALAPPDATA) { $logRoots += (Join-Path $env:LOCALAPPDATA "com.aliasmode.desktop\logs") }
+    foreach ($logsDir in $logRoots) {
+      if (-not (Test-Path -LiteralPath $logsDir -PathType Container)) { continue }
+      $files = @(Get-ChildItem -LiteralPath $logsDir -Filter "*.log" -File -ErrorAction SilentlyContinue |
+        Sort-Object LastWriteTime -Descending | Select-Object -First 2)
+      foreach ($file in $files) {
+        $logText = Get-Content -LiteralPath $file.FullName -Raw -ErrorAction SilentlyContinue
+        if ($logText -match "dashboard \+ API on http://127\.0\.0\.1:(\d+)") {
+          $candidatePort = [int]$Matches[1]
+          try {
+            $roster = Invoke-NexoraApi -BaseUrl "http://127.0.0.1:$candidatePort" -Path "/ui/api/profiles"
+            if ($null -ne $roster.profiles) {
+              $dashboardPort = $candidatePort
+              break
+            }
+          } catch {}
         }
-      } catch {
-        # Try the sidecar's next loopback listener.
+      }
+      if ($dashboardPort) { break }
+    }
+
+    if (-not $dashboardPort) {
+      $listeners = @(Get-NetTCPConnection -State Listen -OwningProcess $sidecar.Id -ErrorAction SilentlyContinue)
+      foreach ($listener in $listeners) {
+        $baseUrl = "http://127.0.0.1:$($listener.LocalPort)"
+        try {
+          $roster = Invoke-NexoraApi -BaseUrl $baseUrl -Path "/ui/api/profiles"
+          if ($null -ne $roster.profiles) {
+            $dashboardPort = [int]$listener.LocalPort
+            break
+          }
+        } catch {
+          # Try the sidecar's next loopback listener.
+        }
       }
     }
     if (-not $dashboardPort) { Start-Sleep -Seconds 1 }
   }
   if (-not $dashboardPort) {
+    Write-NexoraDiagnostics -Reason "dashboard profiles API was not found within 90 seconds"
+    $listeners = @(Get-NetTCPConnection -State Listen -OwningProcess $sidecar.Id -ErrorAction SilentlyContinue)
+    Write-Host "Sidecar listener ports: $($listeners.LocalPort -join ', ')"
     throw "NEXORA window and sidecar started, but the local profiles API did not become ready"
   }
 
