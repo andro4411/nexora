@@ -516,7 +516,11 @@ Function .onInit
       StrCpy $INSTDIR "$LOCALAPPDATA\${PRODUCTNAME}"
     !endif
 
-    Call RestorePreviousInstallLocation
+    ; A per-machine install must stay under Program Files. Do not restore
+    ; a previous per-user AppData path when migrating from currentUser mode.
+    !if "${INSTALLMODE}" != "perMachine"
+      Call RestorePreviousInstallLocation
+    !endif
   ${EndIf}
 
 
