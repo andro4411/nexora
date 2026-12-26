@@ -66,7 +66,7 @@ export async function compileSidecar(cwd: string, output: string, target = WINDO
     "--compile",
     `--target=${target}`,
     ...SIDECAR_BUILD_FLAGS,
-    // One program for the sidecar and the MCP helper; Cargo builds the aliasmode-mcp launcher.
+    // One program for the sidecar and the MCP helper; Cargo builds the nexora-mcp launcher.
     "sidecar-entry.ts",
     "--outfile",
     output,
@@ -89,13 +89,13 @@ export async function compileMcpLauncher(cwd: string, output: string, target = W
     join(cwd, "src-tauri", "Cargo.toml"),
     "--release",
     "--bin",
-    "aliasmode-mcp",
+    "nexora-mcp",
     "--target",
     target,
   ], { cwd, stdout: "inherit", stderr: "inherit" });
   const code = await child.exited;
   if (code !== 0) throw new Error(`MCP launcher compilation exited with code ${code}`);
-  const built = join(cwd, "src-tauri", "target", target, "release", process.platform === "win32" ? "aliasmode-mcp.exe" : "aliasmode-mcp");
+  const built = join(cwd, "src-tauri", "target", target, "release", process.platform === "win32" ? "nexora-mcp.exe" : "nexora-mcp");
   if (!statSync(built).isFile()) throw new Error("MCP launcher compiler did not create the expected Windows executable");
   cpSync(built, output);
 }
@@ -186,8 +186,8 @@ export async function prepareWindowsBundle(
   const resources = join(tauri, "resources");
   const staging = join(tauri, "target", "desktop-staging");
   const playwrightRoot = join(resources, "playwright");
-  const sidecar = join(binaries, "aliasmode-sidecar-x86_64-pc-windows-msvc.exe");
-  const mcpHelper = join(binaries, "aliasmode-mcp-x86_64-pc-windows-msvc.exe");
+  const sidecar = join(binaries, "nexora-sidecar-x86_64-pc-windows-msvc.exe");
+  const mcpHelper = join(binaries, "nexora-mcp-x86_64-pc-windows-msvc.exe");
 
   rmSync(staging, { recursive: true, force: true });
   rmSync(playwrightRoot, { recursive: true, force: true });
