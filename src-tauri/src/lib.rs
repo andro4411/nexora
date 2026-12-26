@@ -120,8 +120,8 @@ fn report_startup_failure(message: &str) {
             MessageBoxW, MB_ICONERROR, MB_OK,
         };
 
-        let title: Vec<u16> = "NEXORA startup error\\0".encode_utf16().collect();
-        let body: Vec<u16> = format!("{message}\\0").encode_utf16().collect();
+        let title: Vec<u16> = "NEXORA startup error\0".encode_utf16().collect();
+        let body: Vec<u16> = format!("{message}\0").encode_utf16().collect();
         // SAFETY: both UTF-16 buffers are NUL-terminated and remain alive for this call.
         unsafe {
             let _ = MessageBoxW(
@@ -807,7 +807,7 @@ pub fn run() {
     let app = match app {
         Ok(app) => app,
         Err(error) => {
-            report_startup_failure(&format!("NEXORA could not start.\\n\\n{error}"));
+            report_startup_failure(&format!("NEXORA could not start.\n\n{error}"));
             return;
         }
     };
