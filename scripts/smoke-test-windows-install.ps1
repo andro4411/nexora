@@ -30,10 +30,24 @@ function Write-NexoraDiagnostics {
   param([string]$Reason)
 
   Write-Host "NEXORA acceptance diagnostic: $Reason"
+  if ($app) {
+    try {
+      $app.Refresh()
+      if ($app.HasExited) {
+        $app.WaitForExit(0)
+        Write-Host "nexora.exe exited with code $($app.ExitCode)"
+      } else {
+        Write-Host "nexora.exe is still running (PID $($app.Id))"
+      }
+    } catch {
+      Write-Host "Could not inspect nexora.exe process: $($_.Exception.Message)"
+    }
+  }
   if ($sidecar) {
     try {
       $sidecar.Refresh()
       if ($sidecar.HasExited) {
+        $sidecar.WaitForExit(0)
         Write-Host "nexora-sidecar exited with code $($sidecar.ExitCode)"
       } else {
         Write-Host "nexora-sidecar is still running (PID $($sidecar.Id))"
@@ -41,6 +55,24 @@ function Write-NexoraDiagnostics {
     } catch {
       Write-Host "Could not inspect nexora-sidecar process: $($_.Exception.Message)"
     }
+  }
+
+  try {
+    $events = @(Get-WinEvent -FilterHashtable @{
+      LogName = "Application"
+      StartTime = (Get-Date).AddMinutes(-10)
+    } -ErrorAction SilentlyContinue |
+      Where-Object {
+        $_.ProviderName -match "Application Error|Windows Error Reporting|\.NET Runtime" -or
+        $_.Message -match "nexora|chromium|chrome\.exe|bun"
+      } |
+      Select-Object -First 12)
+    foreach ($event in $events) {
+      Write-Host "----- Windows Application event $($event.Id) from $($event.ProviderName) at $($event.TimeCreated) -----"
+      Write-Host $event.Message
+    }
+  } catch {
+    Write-Host "Could not read Windows Application events: $($_.Exception.Message)"
   }
 
   $roots = @()
