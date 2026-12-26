@@ -125,14 +125,14 @@ function Install-AcceptanceArtifact(
   }
   if ($install.ExitCode -ne 0) { throw "silent NSIS install exited with code $($install.ExitCode)" }
 
-  $appPath = Join-Path $Destination "AliasMode.exe"
+  $appPath = Join-Path $Destination "nexora.exe"
   if (-not (Test-Path -LiteralPath $appPath -PathType Leaf)) {
     throw "installed AliasMode executable is missing"
   }
   if (Test-Path -LiteralPath (Join-Path $Destination "cloakbrowser")) {
     throw "installer still carries CloakBrowser"
   }
-  $sidecars = @(Get-ChildItem $Destination -Recurse -File -Filter "aliasmode-sidecar*.exe")
+  $sidecars = @(Get-ChildItem $Destination -Recurse -File -Filter "nexora-sidecar*.exe")
   if ($sidecars.Count -ne 1) { throw "expected exactly one installed sidecar, found $($sidecars.Count)" }
 
   return [pscustomobject]@{
@@ -672,7 +672,7 @@ try {
   if (Test-Path -LiteralPath $appDataRoot) {
     throw "runner has pre-existing AliasMode app-data state"
   }
-  if (@(Get-Process -Name "AliasMode" -ErrorAction SilentlyContinue).Count -ne 0) {
+  if (@(Get-Process -Name "nexora" -ErrorAction SilentlyContinue).Count -ne 0) {
     throw "runner has a pre-existing AliasMode process"
   }
   foreach ($key in $registrationKeys) {
@@ -707,7 +707,7 @@ try {
     $bundleVersion = $installation.Version
     $appPath = $installation.AppPath
     $sidecarPath = $installation.SidecarPath
-    $helper = Join-Path $installRoot "aliasmode-mcp.exe"
+    $helper = Join-Path $installRoot "nexora-mcp.exe"
     $playwrightRuntime = Join-Path $installRoot "playwright"
   }
 
@@ -1323,7 +1323,7 @@ async def run(*, log, **_):
           $app.Refresh()
           if ($app.HasExited) { throw "installed AliasMode exited before desktop readiness" }
           $sidecar = Get-CimInstance Win32_Process -Filter "ParentProcessId = $($app.Id)" |
-            Where-Object { $_.Name -like "aliasmode-sidecar*.exe" } |
+            Where-Object { $_.Name -like "nexora-sidecar*.exe" } |
             Select-Object -First 1
           if ($sidecar) { $sidecarPid = [int]$sidecar.ProcessId }
           $mainWindow = [AliasModeWindow]::FindAppWindow([uint32]$descriptor.desktopPid, $true)
@@ -1783,7 +1783,7 @@ public static class AliasModeAcceptanceCredentials {
           if ($process.HasExited) { throw "installed Cloud acceptance app exited before readiness" }
           if ($sidecarPid -le 0) {
             $sidecar = Get-CimInstance Win32_Process -Filter "ParentProcessId = $($process.Id)" -ErrorAction SilentlyContinue |
-              Where-Object { $_.Name -like "aliasmode-sidecar*.exe" } |
+              Where-Object { $_.Name -like "nexora-sidecar*.exe" } |
               Select-Object -First 1
             if ($sidecar) { $sidecarPid = [int]$sidecar.ProcessId }
           }
