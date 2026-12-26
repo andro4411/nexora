@@ -507,7 +507,34 @@ mod tests {
     }
 }
 
+fn install_panic_log_hook() {
+    let previous = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        previous(info);
+        let details = format!(
+            "{info}\\nBacktrace:\\n{}\\n",
+            std::backtrace::Backtrace::force_capture()
+        );
+        if let Some(app_data) = std::env::var_os("APPDATA") {
+            let log_dir = PathBuf::from(app_data)
+                .join("com.aliasmode.desktop")
+                .join("logs");
+            if fs::create_dir_all(&log_dir).is_ok() {
+                if let Ok(mut file) = fs::OpenOptions::new()
+                    .create(true)
+                    .append(true)
+                    .open(log_dir.join("nexora-panic.log"))
+                {
+                    use std::io::Write as _;
+                    let _ = writeln!(file, "{details}");
+                }
+            }
+        }
+    }));
+}
+
 pub fn run() {
+    install_panic_log_hook();
     // WebKitGTK's DMA-BUF renderer shows an empty window with several graphics drivers
     // (NVIDIA in particular). The dashboard needs no GPU path.
     #[cfg(target_os = "linux")]
