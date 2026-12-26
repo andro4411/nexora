@@ -512,7 +512,7 @@ fn install_panic_log_hook() {
     std::panic::set_hook(Box::new(move |info| {
         previous(info);
         let details = format!(
-            "{info}\\nBacktrace:\\n{}\\n",
+            "{info}\nBacktrace:\n{}\n",
             std::backtrace::Backtrace::force_capture()
         );
         if let Some(app_data) = std::env::var_os("APPDATA") {
