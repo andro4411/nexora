@@ -4,18 +4,18 @@
 ; Installing over a running sidecar fails with "Error opening file for writing",
 ; so stop it here. Cloud sessions survive: every open browser's session is saved
 ; again from its encrypted local queue after the next start.
-; An AI client keeps aliasmode-mcp.exe open in the same way. Stopping it also
-; stops its MCP helper, an aliasmode-sidecar.exe process. Stop it first and
+; An AI client keeps nexora-mcp.exe open in the same way. Stopping it also
+; stops its MCP helper, an nexora-sidecar.exe process. Stop it first and
 ; without /T: the helper may have started NEXORA, which is not its to stop.
 !macro NSIS_HOOK_PREINSTALL
   Push $R0
 
-  nsExec::Exec 'taskkill /F /IM "aliasmode-mcp.exe"'
+  nsExec::Exec 'taskkill /F /IM "nexora-mcp.exe"'
   Pop $R0
-  nsExec::Exec 'taskkill /IM "aliasmode-sidecar.exe"'
+  nsExec::Exec 'taskkill /IM "nexora-sidecar.exe"'
   Pop $R0
   Sleep 5000
-  nsExec::Exec 'taskkill /F /T /IM "aliasmode-sidecar.exe"'
+  nsExec::Exec 'taskkill /F /T /IM "nexora-sidecar.exe"'
   Pop $R0
   Sleep 2000
 
