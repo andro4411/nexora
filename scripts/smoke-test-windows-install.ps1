@@ -26,6 +26,41 @@ public static class NexoraWindowProbe {
 "@
 }
 
+function Write-NexoraDiagnostics {
+  param([string]$Reason)
+
+  Write-Host "NEXORA acceptance diagnostic: $Reason"
+  if ($sidecar) {
+    try {
+      $sidecar.Refresh()
+      if ($sidecar.HasExited) {
+        Write-Host "nexora-sidecar exited with code $($sidecar.ExitCode)"
+      } else {
+        Write-Host "nexora-sidecar is still running (PID $($sidecar.Id))"
+      }
+    } catch {
+      Write-Host "Could not inspect nexora-sidecar process: $($_.Exception.Message)"
+    }
+  }
+
+  $roots = @()
+  if ($env:APPDATA) { $roots += (Join-Path $env:APPDATA "com.aliasmode.desktop") }
+  if ($env:LOCALAPPDATA) { $roots += (Join-Path $env:LOCALAPPDATA "com.aliasmode.desktop") }
+  if ($env:APPDATA) { $roots += (Join-Path $env:APPDATA "NEXORA") }
+  if ($env:LOCALAPPDATA) { $roots += (Join-Path $env:LOCALAPPDATA "NEXORA") }
+
+  foreach ($root in $roots) {
+    $logsDir = Join-Path $root "logs"
+    if (-not (Test-Path -LiteralPath $logsDir -PathType Container)) { continue }
+    $files = @(Get-ChildItem -LiteralPath $logsDir -Filter "*.log" -File -ErrorAction SilentlyContinue |
+      Sort-Object LastWriteTime -Descending | Select-Object -First 3)
+    foreach ($file in $files) {
+      Write-Host "----- NEXORA sidecar log: $($file.FullName) -----"
+      Get-Content -LiteralPath $file.FullName -Tail 200 -ErrorAction Continue
+    }
+  }
+}
+
 function Invoke-NexoraApi {
   param(
     [string]$BaseUrl,
@@ -34,15 +69,15 @@ function Invoke-NexoraApi {
     [object]$Body = $null,
     [int]$TimeoutSec = 20
   )
-  $args = @{
+  $requestParams = @{
     Uri = "$BaseUrl$Path"
     Method = $Method
     TimeoutSec = $TimeoutSec
     ErrorAction = "Stop"
   }
   if ($null -ne $Body) {
-    $args.ContentType = "application/json"
-    $args.Body = $Body | ConvertTo-Json -Depth 20 -Compress
+    $requestParams.ContentType = "application/json"
+    $requestParams.Body = $Body | ConvertTo-Json -Depth 20 -Compress
   }
   return Invoke-RestMethod @args
 }
@@ -147,7 +182,12 @@ try {
 
   # This is the first real browser test: it downloads/verifies the pinned runtime
   # if needed, launches Chromium, and exposes its DevTools endpoint.
-  $open = Invoke-NexoraApi -BaseUrl $baseUrl -Path "/ui/api/profiles/$profileId/open" -Method "POST" -TimeoutSec 600
+  try {
+    $open = Invoke-NexoraApi -BaseUrl $baseUrl -Path "/ui/api/profiles/$profileId/open" -Method "POST" -TimeoutSec 600
+  } catch {
+    Write-NexoraDiagnostics -Reason $_.Exception.Message
+    throw
+  }
   if (-not $open.ok -or -not $open.port) {
     throw "NEXORA could not launch the Chromium profile: $($open | ConvertTo-Json -Compress)"
   }
