@@ -6,19 +6,19 @@ edition = "2021"
 rust-version = "1.89"
 license = "Apache-2.0"
 publish = false
-default-run = "aliasmode"
+default-run = "nexora"
 
 [lib]
 name = "aliasmode_desktop"
 crate-type = ["rlib"]
 
 [[bin]]
-name = "aliasmode"
+name = "nexora"
 path = "src/main.rs"
 
 # Keeps the installed MCP helper path; the helper code runs inside the sidecar program.
 [[bin]]
-name = "aliasmode-mcp"
+name = "nexora-mcp"
 path = "src/bin/aliasmode-mcp.rs"
 
 [build-dependencies]
