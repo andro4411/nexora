@@ -79,7 +79,7 @@ function Invoke-NexoraApi {
     $requestParams.ContentType = "application/json"
     $requestParams.Body = $Body | ConvertTo-Json -Depth 20 -Compress
   }
-  return Invoke-RestMethod @args
+  return Invoke-RestMethod @requestParams
 }
 
 $installer = (Resolve-Path -LiteralPath $InstallerPath).Path
