@@ -15,7 +15,7 @@ if ($install.ExitCode -ne 0) {
   throw "NEXORA installer exited with code $($install.ExitCode)"
 }
 
-$required = @("aliasmode.exe", "aliasmode-sidecar.exe", "aliasmode-mcp.exe")
+$required = @("nexora.exe", "nexora-sidecar.exe", "nexora-mcp.exe")
 foreach ($file in $required) {
   $path = Join-Path $installDir $file
   if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
@@ -23,7 +23,7 @@ foreach ($file in $required) {
   }
 }
 
-$appPath = Join-Path $installDir "aliasmode.exe"
+$appPath = Join-Path $installDir "nexora.exe"
 $app = Start-Process -FilePath $appPath -WorkingDirectory $installDir -PassThru
 try {
   $deadline = (Get-Date).AddSeconds(45)
@@ -33,7 +33,7 @@ try {
     if ($app.HasExited) {
       throw "NEXORA exited during startup with code $($app.ExitCode)"
     }
-    $sidecar = Get-Process -Name "aliasmode-sidecar" -ErrorAction SilentlyContinue |
+    $sidecar = Get-Process -Name "nexora-sidecar" -ErrorAction SilentlyContinue |
       Where-Object { $_.StartTime -ge $app.StartTime.AddSeconds(-2) } |
       Select-Object -First 1
     if ($sidecar) {
@@ -57,8 +57,8 @@ try {
   if ($app -and -not $app.HasExited) {
     Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
   }
-  Get-Process -Name "aliasmode-sidecar" -ErrorAction SilentlyContinue |
+  Get-Process -Name "nexora-sidecar" -ErrorAction SilentlyContinue |
     Stop-Process -Force -ErrorAction SilentlyContinue
-  Get-Process -Name "aliasmode-mcp" -ErrorAction SilentlyContinue |
+  Get-Process -Name "nexora-mcp" -ErrorAction SilentlyContinue |
     Stop-Process -Force -ErrorAction SilentlyContinue
 }
