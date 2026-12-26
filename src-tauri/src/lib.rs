@@ -112,6 +112,30 @@ fn boxed(error: impl Into<String>) -> Box<dyn Error> {
     io::Error::other(error.into()).into()
 }
 
+fn report_startup_failure(message: &str) {
+    #[cfg(windows)]
+    {
+        use windows::core::PCWSTR;
+        use windows::Win32::UI::WindowsAndMessaging::{
+            MessageBoxW, MB_ICONERROR, MB_OK,
+        };
+
+        let title: Vec<u16> = "NEXORA startup error\\0".encode_utf16().collect();
+        let body: Vec<u16> = format!("{message}\\0").encode_utf16().collect();
+        // SAFETY: both UTF-16 buffers are NUL-terminated and remain alive for this call.
+        unsafe {
+            let _ = MessageBoxW(
+                None,
+                PCWSTR(body.as_ptr()),
+                PCWSTR(title.as_ptr()),
+                MB_OK | MB_ICONERROR,
+            );
+        }
+    }
+    #[cfg(not(windows))]
+    eprintln!("{message}");
+}
+
 struct StartupCleanup<F: FnOnce()> {
     cleanup: Option<F>,
 }
@@ -778,8 +802,15 @@ pub fn run() {
             startup_cleanup.disarm();
             Ok(())
         })
-        .build(tauri::generate_context!())
-        .expect("NEXORA desktop failed");
+        .build(tauri::generate_context!());
+
+    let app = match app {
+        Ok(app) => app,
+        Err(error) => {
+            report_startup_failure(&format!("NEXORA could not start.\\n\\n{error}"));
+            return;
+        }
+    };
 
     let requested_exit_code = Arc::new(AtomicI32::new(0));
     let exit_code = Arc::clone(&requested_exit_code);
