@@ -278,7 +278,7 @@ async fn wait_for_health(port: u16, nonce: &str, root: &Path) -> Result<(), Stri
 fn scrubbed_sidecar_command(app: &AppHandle) -> Result<Command, String> {
     Ok(app
         .shell()
-        .sidecar("aliasmode-sidecar")
+        .sidecar("nexora-sidecar")
         .map_err(|error| error.to_string())?
         .env("CLOAKBROWSER_DOWNLOAD_URL", "")
         .env("ALIASMODE_ACCESS_TOKEN", "")
