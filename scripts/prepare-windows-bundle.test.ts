@@ -14,10 +14,10 @@ test("Windows sidecar targets x64 CPUs without AVX2 and uses the MSVC helper tar
 test("the installed bundle includes both the sidecar and the MCP launcher", () => {
   const repo = join(import.meta.dir, "..");
   const tauri = JSON.parse(readFileSync(join(repo, "src-tauri", "tauri.conf.json"), "utf8"));
-  expect(tauri.bundle.externalBin).toEqual(["binaries/aliasmode-sidecar", "binaries/aliasmode-mcp"]);
+  expect(tauri.bundle.externalBin).toEqual(["binaries/nexora-sidecar", "binaries/nexora-mcp"]);
   const cargo = readFileSync(join(repo, "src-tauri", "Cargo.toml"), "utf8");
   expect(cargo).toContain('default-run = "aliasmode"');
-  expect(cargo).toContain('name = "aliasmode-mcp"');
+  expect(cargo).toContain('name = "nexora-mcp"');
   expect(cargo).toContain('path = "src/bin/aliasmode-mcp.rs"');
   const launcher = readFileSync(join(repo, "src-tauri", "src", "bin", "aliasmode-mcp.rs"), "utf8");
   expect(launcher).toContain(`const MCP_MODE: &str = "${MCP_MODE}";`);
@@ -115,8 +115,8 @@ test("Windows bundle preparation stages the sidecar, MCP launcher and local Play
     expect(JSON.parse(readFileSync(join(cwd, "src-tauri", "resources", "playwright", "node_modules", "playwright", "package.json"), "utf8")).version).toBe("1.58.0-alpha-2026-01-16");
     expect(JSON.parse(readFileSync(join(cwd, "src-tauri", "resources", "playwright", "node_modules", "zod", "package.json"), "utf8")).version).toBe("1.0.0");
     expect(readFileSync(join(cwd, "src-tauri", "resources", "playwright", "agent", "mcp-host.mjs"), "utf8")).toBe("mcp-host.mjs");
-    expect(readFileSync(join(cwd, "src-tauri", "binaries", "aliasmode-sidecar-x86_64-pc-windows-msvc.exe"), "utf8")).toBe("sidecar");
-    expect(readFileSync(join(cwd, "src-tauri", "binaries", "aliasmode-mcp-x86_64-pc-windows-msvc.exe"), "utf8")).toBe("mcp-helper");
+    expect(readFileSync(join(cwd, "src-tauri", "binaries", "nexora-sidecar-x86_64-pc-windows-msvc.exe"), "utf8")).toBe("sidecar");
+    expect(readFileSync(join(cwd, "src-tauri", "binaries", "nexora-mcp-x86_64-pc-windows-msvc.exe"), "utf8")).toBe("mcp-helper");
     expect(JSON.parse(readFileSync(join(cwd, "src-tauri", "generated", "browser.json"), "utf8"))).toEqual(metadata);
     expect(readFileSync(join(cwd, "src-tauri", "generated", "VERSION.txt"), "utf8")).toBe(`${NEXORA_VERSION}\n`);
   } finally {
