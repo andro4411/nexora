@@ -328,12 +328,12 @@ mod tests {
 
     #[test]
     fn recognizes_only_the_explicit_background_switch() {
-        assert!(background_requested(["aliasmode.exe", "--background"]));
+        assert!(background_requested(["nexora.exe", "--background"]));
         assert!(!background_requested([
-            "aliasmode.exe",
+            "nexora.exe",
             "--background-worker"
         ]));
-        assert!(!background_requested(["aliasmode.exe"]));
+        assert!(!background_requested(["nexora.exe"]));
     }
 
     #[test]
@@ -621,9 +621,9 @@ pub fn run() {
                     .parent()
                     .ok_or_else(|| boxed("NEXORA installation directory is unavailable"))?
                     .join(if cfg!(windows) {
-                        "aliasmode-mcp.exe"
+                        "nexora-mcp.exe"
                     } else {
-                        "aliasmode-mcp"
+                        "nexora-mcp"
                     });
                 if !helper.is_file() {
                     return Err(boxed("installed NEXORA agent helper is unavailable"));
