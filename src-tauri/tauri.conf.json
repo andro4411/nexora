@@ -42,7 +42,7 @@
           "Russian"
         ],
         "template": "windows/installer.nsi",
-        "installMode": "currentUser",
+        "installMode": "perMachine",
         "installerIcon": "icons/icon.ico",
         "headerImage": "windows/header.bmp",
         "sidebarImage": "windows/sidebar.bmp",
