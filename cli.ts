@@ -2574,7 +2574,10 @@ async function main() {
       console.error("[NEXORA] (non-fatal) Bun ws-upgrade noise");
       return;
     }
-    console.error("[NEXORA] FATAL unhandled rejection");
+    const detail = reason instanceof Error
+      ? `${reason.message}\\n${reason.stack ?? ""}`
+      : String(reason);
+    console.error("[NEXORA] FATAL unhandled rejection", detail);
     process.exit(1);
   });
 
