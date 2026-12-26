@@ -5,7 +5,7 @@
 ; so stop it here. Cloud sessions survive: every open browser's session is saved
 ; again from its encrypted local queue after the next start.
 ; An AI client keeps nexora-mcp.exe open in the same way. Stopping it also
-; stops its MCP helper, an nexora-sidecar.exe process. Stop it first and
+; stops its MCP helper, a nexora-sidecar.exe process. Stop it first and
 ; without /T: the helper may have started NEXORA, which is not its to stop.
 !macro NSIS_HOOK_PREINSTALL
   Push $R0
